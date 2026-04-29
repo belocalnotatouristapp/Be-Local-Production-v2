@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { Search, SlidersHorizontal, Sun, Moon, Check, Crown, MapPin } from "lucide-react";
+import { Search, SlidersHorizontal, Sun, Moon, Check, Crown, MapPin, Plus, Minus, Locate } from "lucide-react";
 import { places, safetyZones, safetyColor, planLabel } from "@/lib/data";
 import { useApp } from "@/lib/store";
 import { UserAvatar } from "@/components/UserAvatar";
@@ -14,12 +14,24 @@ function MapScreen() {
   const navigate = useNavigate();
   const { isNight, setNight, visited, plan } = useApp();
   const [selected, setSelected] = useState<string | null>(null);
+  const [zoom, setZoom] = useState(1);
   const selectedPlace = places.find((p) => p.id === selected);
 
   const visiblePlaces = places.filter((p) => (plan === "adventurer" ? !p.exclusive : true));
 
+  const MIN_ZOOM = 0.8;
+  const MAX_ZOOM = 2.5;
+  const zoomIn = () => setZoom((z) => Math.min(MAX_ZOOM, +(z + 0.25).toFixed(2)));
+  const zoomOut = () => setZoom((z) => Math.max(MIN_ZOOM, +(z - 0.25).toFixed(2)));
+  const resetZoom = () => setZoom(1);
+
   return (
     <div className="relative h-full w-full overflow-hidden">
+      {/* Zoomable map layer */}
+      <div
+        className="absolute inset-0 transition-transform duration-300 ease-out origin-center"
+        style={{ transform: `scale(${zoom})` }}
+      >
       {/* Map background */}
       <div
         className="absolute inset-0 transition-colors duration-700"
@@ -107,6 +119,38 @@ function MapScreen() {
               <div className="absolute inset-0 rounded-full ring-[3px] ring-primary" />
             </div>
           </div>
+        </div>
+      </div>
+      {/* end zoomable map layer */}
+      </div>
+
+      {/* Zoom controls */}
+      <div className="absolute right-4 bottom-44 z-30 flex flex-col gap-2">
+        <button
+          onClick={zoomIn}
+          disabled={zoom >= MAX_ZOOM}
+          className="w-11 h-11 rounded-full glass flex items-center justify-center active:scale-90 transition-transform disabled:opacity-40"
+          aria-label="Acercar"
+        >
+          <Plus className="w-5 h-5" />
+        </button>
+        <button
+          onClick={zoomOut}
+          disabled={zoom <= MIN_ZOOM}
+          className="w-11 h-11 rounded-full glass flex items-center justify-center active:scale-90 transition-transform disabled:opacity-40"
+          aria-label="Alejar"
+        >
+          <Minus className="w-5 h-5" />
+        </button>
+        <button
+          onClick={resetZoom}
+          className="w-11 h-11 rounded-full glass flex items-center justify-center active:scale-90 transition-transform"
+          aria-label="Centrar"
+        >
+          <Locate className="w-4 h-4 text-primary" />
+        </button>
+        <div className="text-[10px] text-center text-muted-foreground font-medium tabular-nums">
+          {Math.round(zoom * 100)}%
         </div>
       </div>
 
