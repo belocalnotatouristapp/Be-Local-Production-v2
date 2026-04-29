@@ -14,12 +14,24 @@ function MapScreen() {
   const navigate = useNavigate();
   const { isNight, setNight, visited, plan } = useApp();
   const [selected, setSelected] = useState<string | null>(null);
+  const [zoom, setZoom] = useState(1);
   const selectedPlace = places.find((p) => p.id === selected);
 
   const visiblePlaces = places.filter((p) => (plan === "adventurer" ? !p.exclusive : true));
 
+  const MIN_ZOOM = 0.8;
+  const MAX_ZOOM = 2.5;
+  const zoomIn = () => setZoom((z) => Math.min(MAX_ZOOM, +(z + 0.25).toFixed(2)));
+  const zoomOut = () => setZoom((z) => Math.max(MIN_ZOOM, +(z - 0.25).toFixed(2)));
+  const resetZoom = () => setZoom(1);
+
   return (
     <div className="relative h-full w-full overflow-hidden">
+      {/* Zoomable map layer */}
+      <div
+        className="absolute inset-0 transition-transform duration-300 ease-out origin-center"
+        style={{ transform: `scale(${zoom})` }}
+      >
       {/* Map background */}
       <div
         className="absolute inset-0 transition-colors duration-700"
