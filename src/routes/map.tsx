@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { Search, SlidersHorizontal, Sun, Moon, Check, Crown, MapPin } from "lucide-react";
+import { Search, SlidersHorizontal, Sun, Moon, Check, Crown, MapPin, Plus, Minus, Locate } from "lucide-react";
 import { places, safetyZones, safetyColor, planLabel } from "@/lib/data";
 import { useApp } from "@/lib/store";
 import { UserAvatar } from "@/components/UserAvatar";
