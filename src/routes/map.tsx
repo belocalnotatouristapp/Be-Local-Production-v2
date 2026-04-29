@@ -121,6 +121,38 @@ function MapScreen() {
           </div>
         </div>
       </div>
+      {/* end zoomable map layer */}
+      </div>
+
+      {/* Zoom controls */}
+      <div className="absolute right-4 bottom-44 z-30 flex flex-col gap-2">
+        <button
+          onClick={zoomIn}
+          disabled={zoom >= MAX_ZOOM}
+          className="w-11 h-11 rounded-full glass flex items-center justify-center active:scale-90 transition-transform disabled:opacity-40"
+          aria-label="Acercar"
+        >
+          <Plus className="w-5 h-5" />
+        </button>
+        <button
+          onClick={zoomOut}
+          disabled={zoom <= MIN_ZOOM}
+          className="w-11 h-11 rounded-full glass flex items-center justify-center active:scale-90 transition-transform disabled:opacity-40"
+          aria-label="Alejar"
+        >
+          <Minus className="w-5 h-5" />
+        </button>
+        <button
+          onClick={resetZoom}
+          className="w-11 h-11 rounded-full glass flex items-center justify-center active:scale-90 transition-transform"
+          aria-label="Centrar"
+        >
+          <Locate className="w-4 h-4 text-primary" />
+        </button>
+        <div className="text-[10px] text-center text-muted-foreground font-medium tabular-nums">
+          {Math.round(zoom * 100)}%
+        </div>
+      </div>
 
       {/* Top bar */}
       <div className="absolute top-0 left-0 right-0 z-30 px-5 pt-12 pb-4">
