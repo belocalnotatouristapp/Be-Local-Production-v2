@@ -11,7 +11,8 @@ const items = [
 export function BottomNav() {
   const loc = useLocation();
   return (
-    <nav className="absolute bottom-5 left-1/2 -translate-x-1/2 z-30 px-2">
+    <nav className="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-2 pointer-events-none">
+      <div className="pointer-events-auto inline-block">
       <div className="glass-strong rounded-full px-2 py-2 flex items-center gap-1 shadow-floating">
         {items.map(({ to, icon: Icon, label }) => {
           const active = loc.pathname === to || (to === "/map" && loc.pathname === "/");
@@ -34,6 +35,7 @@ export function BottomNav() {
             </Link>
           );
         })}
+      </div>
       </div>
     </nav>
   );
