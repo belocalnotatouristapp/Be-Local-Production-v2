@@ -40,7 +40,7 @@ function Explore() {
     filters.budgets.length + filters.categories.length + filters.safety.length;
 
   return (
-    <div className="relative h-full w-full overflow-y-auto no-scrollbar pb-28">
+    <div className="relative h-full w-full overflow-y-auto no-scrollbar pb-32">
       {/* Header */}
       <div className="sticky top-0 z-20 glass px-5 pt-12 pb-3">
         <div className="flex items-center justify-between">
