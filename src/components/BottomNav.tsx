@@ -11,20 +11,26 @@ const items = [
 export function BottomNav() {
   const loc = useLocation();
   return (
-    <nav className="absolute bottom-0 left-0 right-0 z-30 glass border-t border-border px-2 pt-2 pb-6">
-      <div className="flex items-center justify-around">
+    <nav className="absolute bottom-5 left-1/2 -translate-x-1/2 z-30 px-2">
+      <div className="glass-strong rounded-full px-2 py-2 flex items-center gap-1 shadow-floating">
         {items.map(({ to, icon: Icon, label }) => {
           const active = loc.pathname === to || (to === "/map" && loc.pathname === "/");
           return (
             <Link
               key={to}
               to={to}
-              className={`flex flex-col items-center gap-1 px-4 py-1.5 rounded-xl transition-all ${
-                active ? "text-primary" : "text-muted-foreground"
+              className={`relative flex items-center gap-2 px-3.5 py-2.5 rounded-full transition-all duration-300 active:scale-95 ${
+                active
+                  ? "bg-gradient-to-br from-primary to-accent text-primary-foreground shadow-glow"
+                  : "text-muted-foreground hover:text-foreground"
               }`}
             >
-              <Icon className="w-5 h-5" strokeWidth={active ? 2.5 : 1.8} />
-              <span className="text-[10px] font-medium tracking-wide">{label}</span>
+              <Icon className="w-[18px] h-[18px]" strokeWidth={active ? 2.4 : 1.9} />
+              {active && (
+                <span className="text-[11px] font-semibold tracking-wide pr-1 animate-fade-in">
+                  {label}
+                </span>
+              )}
             </Link>
           );
         })}
