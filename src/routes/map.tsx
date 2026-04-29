@@ -153,7 +153,7 @@ function MapScreen() {
 
       {/* Selected place card */}
       {selectedPlace && (
-        <div className="absolute bottom-24 left-4 right-4 z-30 animate-float-up">
+        <div className="absolute bottom-28 left-4 right-4 z-30 animate-float-up">
           <button
             onClick={() => navigate({ to: "/place/$id", params: { id: selectedPlace.id } })}
             className="w-full glass rounded-3xl overflow-hidden text-left active:scale-[0.99] transition-transform"

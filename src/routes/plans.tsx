@@ -50,7 +50,7 @@ function Plans() {
   const { plan, setPlan } = useApp();
 
   return (
-    <div className="relative h-full w-full overflow-y-auto no-scrollbar pb-28">
+    <div className="relative h-full w-full overflow-y-auto no-scrollbar pb-32">
       <div className="sticky top-0 z-20 glass px-5 pt-12 pb-3 flex items-center justify-between">
         <Link to="/profile" className="w-9 h-9 rounded-full bg-card flex items-center justify-center">
           <ArrowLeft className="w-4 h-4" />
