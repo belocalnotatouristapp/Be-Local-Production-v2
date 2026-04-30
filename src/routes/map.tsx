@@ -197,6 +197,8 @@ function MapScreen() {
       </div>
       {/* end zoomable map layer */}
       </div>
+      </div>
+      {/* end gesture surface */}
 
       {/* Zoom controls */}
       <div className="absolute right-4 bottom-44 z-30 flex flex-col gap-2">
