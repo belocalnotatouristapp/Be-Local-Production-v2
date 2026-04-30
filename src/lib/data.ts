@@ -4,6 +4,7 @@ import hotelImg from "@/assets/place-hotel.jpg";
 import barImg from "@/assets/place-bar.jpg";
 import tacosImg from "@/assets/place-tacos.jpg";
 import museumImg from "@/assets/place-museum.jpg";
+import dunasImg from "@/assets/place-dunas.jpg";
 
 export type Budget = "bajo" | "medio" | "alto";
 export type Safety = "segura" | "semi" | "insegura";
