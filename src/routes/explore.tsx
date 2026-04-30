@@ -146,10 +146,10 @@ function Explore() {
 
                 <div className="absolute bottom-0 left-0 right-0 p-4">
                   <h3 className="text-lg font-bold leading-tight">{p.name}</h3>
-                  <div className="flex items-center gap-3 mt-1 text-xs text-white/80">
+                  <div className="flex items-center gap-2 mt-1 text-xs text-white/85 flex-wrap">
                     <span>📍 {p.area}</span>
-                    <span>⭐ {p.rating}</span>
-                    <span>· {budgetLabel[p.budget]}</span>
+                    <span className="opacity-60">·</span>
+                    <span className="font-medium">{p.insight.precioLocal.split(" ")[0]} <span className="opacity-70">local</span></span>
                   </div>
                 </div>
               </div>

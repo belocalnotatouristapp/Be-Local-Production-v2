@@ -217,12 +217,14 @@ function MapScreen() {
                 </p>
                 <h3 className="text-base font-bold truncate">{selectedPlace.name}</h3>
                 <p className="text-xs text-muted-foreground truncate">📍 {selectedPlace.area}</p>
-                <div className="flex items-center gap-2 mt-1">
-                  <span className="text-xs">⭐ {selectedPlace.rating}</span>
-                  <span className="text-[10px] text-muted-foreground">
-                    ({selectedPlace.reviews} reseñas)
+                <div className="flex items-center gap-1.5 mt-1.5">
+                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-primary/15 text-primary font-semibold">
+                    {selectedPlace.insight.precioLocal}
                   </span>
                 </div>
+                <p className="text-[10px] text-muted-foreground mt-1 truncate">
+                  Visitante: {selectedPlace.insight.precioVisitante}
+                </p>
               </div>
             </div>
           </button>

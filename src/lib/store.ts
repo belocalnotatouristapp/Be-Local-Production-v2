@@ -15,6 +15,7 @@ interface AppState {
   plan: Plan;
   visited: Set<string>;
   isNight: boolean;
+  modoLocal: boolean;
   filters: {
     budgets: Budget[];
     categories: Category[];
@@ -25,6 +26,7 @@ interface AppState {
   setPlan: (p: Plan) => void;
   toggleVisited: (id: string) => void;
   setNight: (v: boolean) => void;
+  setModoLocal: (v: boolean) => void;
   toggleBudget: (b: Budget) => void;
   toggleCategory: (c: Category) => void;
   toggleSafety: (s: Safety) => void;
@@ -43,6 +45,7 @@ export const useApp = create<AppState>((set) => ({
   plan: "enjoy",
   visited: new Set(["1", "2"]),
   isNight: false,
+  modoLocal: false,
   filters: { budgets: [], categories: [], safety: [] },
   setAuthed: (v) => set({ authed: v }),
   updateProfile: (p) => set((s) => ({ profile: { ...s.profile, ...p } })),
@@ -54,6 +57,7 @@ export const useApp = create<AppState>((set) => ({
       return { visited: n };
     }),
   setNight: (v) => set({ isNight: v }),
+  setModoLocal: (v) => set({ modoLocal: v }),
   toggleBudget: (b) =>
     set((s) => ({
       filters: {
