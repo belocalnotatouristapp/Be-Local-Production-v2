@@ -243,6 +243,48 @@ export const places: Place[] = [
   },
 
   // ─────────────────────────────────────────────
+  // Experiencia cercana a Ciudad Juárez
+  // ─────────────────────────────────────────────
+  {
+    id: "jz-samalayuca",
+    city: "juarez",
+    name: "Dunas de Samalayuca",
+    category: "turistico",
+    categoryLabel: "Paisaje natural · dunas",
+    budget: "bajo",
+    safety: "semi",
+    description:
+      "Extensa zona de dunas de arena fina al sur de Ciudad Juárez. Paisaje desértico protegido, ideal para sandboard, recorridos en vehículos todoterreno y atardeceres.",
+    image: dunasImg,
+    area: "Samalayuca, Chihuahua",
+    position: { x: 70, y: 86 },
+    coords: { lat: 31.3372, lng: -106.4969 },
+    activities: [
+      "Sandboard sobre las dunas",
+      "Caminatas y fotografía de paisaje",
+      "Recorridos en vehículos todoterreno",
+      "Cata de vino regional al atardecer",
+    ],
+    recommended: true,
+    bestTime: "ambos",
+    insight: {
+      precioLocal: "Acceso libre · $300–500 MXN tour local",
+      precioVisitante: "hasta $1,200 MXN con tour contratado en hotel",
+      comoActuar: [
+        "Contratar guía o tour en Samalayuca, no en hotel",
+        "Llevar agua suficiente (mínimo 2 L por persona)",
+        "Evitar alejarse del grupo en zonas amplias sin guía",
+      ],
+      seguridadDia: "Zona abierta, recomendable ir acompañado y con guía",
+      seguridadNoche: "No recomendado sin tour organizado",
+      mejorMomento: "Atardecer o temprano por la mañana",
+      temporadaAlta: "Octubre a marzo (clima templado)",
+      temporadaBaja: "Junio a agosto (calor extremo al mediodía)",
+      nota: "Condiciones variables según clima y temporada",
+    },
+  },
+
+  // ─────────────────────────────────────────────
   // Real de Catorce, San Luis Potosí
   // ─────────────────────────────────────────────
   {
