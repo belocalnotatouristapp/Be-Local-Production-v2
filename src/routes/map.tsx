@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useState, useRef, useCallback } from "react";
 import { Search, SlidersHorizontal, Sun, Moon, Check, Crown, MapPin, Plus, Minus, Locate } from "lucide-react";
 import { places, safetyZones, safetyColor, planLabel } from "@/lib/data";
 import { useApp } from "@/lib/store";
@@ -10,27 +10,101 @@ export const Route = createFileRoute("/map")({
   component: MapScreen,
 });
 
+const MIN_ZOOM = 0.8;
+const MAX_ZOOM = 4;
+
 function MapScreen() {
   const navigate = useNavigate();
   const { isNight, setNight, visited, plan } = useApp();
   const [selected, setSelected] = useState<string | null>(null);
   const [zoom, setZoom] = useState(1);
+  const [pan, setPan] = useState({ x: 0, y: 0 });
+  const [isInteracting, setIsInteracting] = useState(false);
   const selectedPlace = places.find((p) => p.id === selected);
 
   const visiblePlaces = places.filter((p) => (plan === "adventurer" ? !p.exclusive : true));
 
-  const MIN_ZOOM = 0.8;
-  const MAX_ZOOM = 2.5;
-  const zoomIn = () => setZoom((z) => Math.min(MAX_ZOOM, +(z + 0.25).toFixed(2)));
-  const zoomOut = () => setZoom((z) => Math.max(MIN_ZOOM, +(z - 0.25).toFixed(2)));
-  const resetZoom = () => setZoom(1);
+  const pointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
+  const gestureRef = useRef({
+    startDist: 0,
+    startZoom: 1,
+    panStart: null as { x: number; y: number } | null,
+    panOrigin: { x: 0, y: 0 },
+  });
+
+  const clampZoom = (z: number) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z));
+  const zoomIn = () => setZoom((z) => clampZoom(+(z + 0.25).toFixed(2)));
+  const zoomOut = () => setZoom((z) => clampZoom(+(z - 0.25).toFixed(2)));
+  const resetZoom = () => {
+    setZoom(1);
+    setPan({ x: 0, y: 0 });
+  };
+
+  const onPointerDown = useCallback((e: React.PointerEvent) => {
+    (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
+    pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const pts = Array.from(pointersRef.current.values());
+    if (pts.length === 2) {
+      const dx = pts[0].x - pts[1].x;
+      const dy = pts[0].y - pts[1].y;
+      gestureRef.current.startDist = Math.hypot(dx, dy);
+      gestureRef.current.startZoom = zoom;
+      gestureRef.current.panStart = null;
+      setIsInteracting(true);
+    } else if (pts.length === 1) {
+      gestureRef.current.panStart = { x: pts[0].x, y: pts[0].y };
+      gestureRef.current.panOrigin = { ...pan };
+    }
+  }, [zoom, pan]);
+
+  const onPointerMove = useCallback((e: React.PointerEvent) => {
+    if (!pointersRef.current.has(e.pointerId)) return;
+    pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const pts = Array.from(pointersRef.current.values());
+    if (pts.length === 2) {
+      const dx = pts[0].x - pts[1].x;
+      const dy = pts[0].y - pts[1].y;
+      const dist = Math.hypot(dx, dy);
+      const ratio = dist / (gestureRef.current.startDist || 1);
+      setZoom(clampZoom(gestureRef.current.startZoom * ratio));
+    } else if (pts.length === 1 && gestureRef.current.panStart) {
+      const dx = pts[0].x - gestureRef.current.panStart.x;
+      const dy = pts[0].y - gestureRef.current.panStart.y;
+      if (Math.abs(dx) + Math.abs(dy) > 3) {
+        setIsInteracting(true);
+        setPan({
+          x: gestureRef.current.panOrigin.x + dx,
+          y: gestureRef.current.panOrigin.y + dy,
+        });
+      }
+    }
+  }, []);
+
+  const onPointerUp = useCallback((e: React.PointerEvent) => {
+    pointersRef.current.delete(e.pointerId);
+    if (pointersRef.current.size === 0) {
+      gestureRef.current.panStart = null;
+      setIsInteracting(false);
+    } else if (pointersRef.current.size === 1) {
+      const remaining = Array.from(pointersRef.current.values())[0];
+      gestureRef.current.panStart = { x: remaining.x, y: remaining.y };
+      gestureRef.current.panOrigin = { ...pan };
+    }
+  }, [pan]);
 
   return (
     <div className="relative h-full w-full overflow-hidden">
-      {/* Zoomable map layer */}
+      {/* Gesture surface (zoom + pan) — debajo de la top bar y controles */}
       <div
-        className="absolute inset-0 transition-transform duration-300 ease-out origin-center"
-        style={{ transform: `scale(${zoom})` }}
+        className="absolute inset-0 touch-none select-none"
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={onPointerUp}
+      >
+      <div
+        className={`absolute inset-0 origin-center ${isInteracting ? "" : "transition-transform duration-300 ease-out"}`}
+        style={{ transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoom})` }}
       >
       {/* Map background */}
       <div
@@ -123,6 +197,8 @@ function MapScreen() {
       </div>
       {/* end zoomable map layer */}
       </div>
+      </div>
+      {/* end gesture surface */}
 
       {/* Zoom controls */}
       <div className="absolute right-4 bottom-44 z-30 flex flex-col gap-2">
