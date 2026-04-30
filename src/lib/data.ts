@@ -4,6 +4,7 @@ import hotelImg from "@/assets/place-hotel.jpg";
 import barImg from "@/assets/place-bar.jpg";
 import tacosImg from "@/assets/place-tacos.jpg";
 import museumImg from "@/assets/place-museum.jpg";
+import dunasImg from "@/assets/place-dunas.jpg";
 
 export type Budget = "bajo" | "medio" | "alto";
 export type Safety = "segura" | "semi" | "insegura";
@@ -42,6 +43,12 @@ export interface Place {
   image: string;
   area: string;
   position: { x: number; y: number }; // % on map
+  /** Real geo coordinates (lat/lng) for proximity-aware features */
+  coords?: { lat: number; lng: number };
+  /** Local activities to do at the place */
+  activities?: string[];
+  /** Recommended as a contextual experience near the user */
+  recommended?: boolean;
   visited?: boolean;
   exclusive?: boolean; // executive only
   bestTime: "dia" | "noche" | "ambos";
@@ -232,6 +239,48 @@ export const places: Place[] = [
       temporadaAlta: "Domingos con entrada reducida",
       temporadaBaja: "Martes y miércoles por la mañana",
       nota: "Datos consistentes con horarios oficiales",
+    },
+  },
+
+  // ─────────────────────────────────────────────
+  // Experiencia cercana a Ciudad Juárez
+  // ─────────────────────────────────────────────
+  {
+    id: "jz-samalayuca",
+    city: "juarez",
+    name: "Dunas de Samalayuca",
+    category: "turistico",
+    categoryLabel: "Paisaje natural · dunas",
+    budget: "bajo",
+    safety: "semi",
+    description:
+      "Extensa zona de dunas de arena fina al sur de Ciudad Juárez. Paisaje desértico protegido, ideal para sandboard, recorridos en vehículos todoterreno y atardeceres.",
+    image: dunasImg,
+    area: "Samalayuca, Chihuahua",
+    position: { x: 70, y: 86 },
+    coords: { lat: 31.3372, lng: -106.4969 },
+    activities: [
+      "Sandboard sobre las dunas",
+      "Caminatas y fotografía de paisaje",
+      "Recorridos en vehículos todoterreno",
+      "Cata de vino regional al atardecer",
+    ],
+    recommended: true,
+    bestTime: "ambos",
+    insight: {
+      precioLocal: "Acceso libre · $300–500 MXN tour local",
+      precioVisitante: "hasta $1,200 MXN con tour contratado en hotel",
+      comoActuar: [
+        "Contratar guía o tour en Samalayuca, no en hotel",
+        "Llevar agua suficiente (mínimo 2 L por persona)",
+        "Evitar alejarse del grupo en zonas amplias sin guía",
+      ],
+      seguridadDia: "Zona abierta, recomendable ir acompañado y con guía",
+      seguridadNoche: "No recomendado sin tour organizado",
+      mejorMomento: "Atardecer o temprano por la mañana",
+      temporadaAlta: "Octubre a marzo (clima templado)",
+      temporadaBaja: "Junio a agosto (calor extremo al mediodía)",
+      nota: "Condiciones variables según clima y temporada",
     },
   },
 
@@ -430,3 +479,26 @@ export const planLabel: Record<Plan, string> = {
   enjoy: "Enjoy",
   executive: "Executive",
 };
+
+/** Reference coordinates per city (used for proximity-aware recommendations) */
+export const cityCenter: Record<City, { lat: number; lng: number }> = {
+  juarez: { lat: 31.6904, lng: -106.4245 },
+  real: { lat: 23.6843, lng: -100.8856 },
+};
+
+/** Haversine distance in kilometers between two lat/lng points */
+export function distanceKm(
+  a: { lat: number; lng: number },
+  b: { lat: number; lng: number },
+): number {
+  const R = 6371;
+  const toRad = (d: number) => (d * Math.PI) / 180;
+  const dLat = toRad(b.lat - a.lat);
+  const dLng = toRad(b.lng - a.lng);
+  const lat1 = toRad(a.lat);
+  const lat2 = toRad(b.lat);
+  const h =
+    Math.sin(dLat / 2) ** 2 +
+    Math.sin(dLng / 2) ** 2 * Math.cos(lat1) * Math.cos(lat2);
+  return 2 * R * Math.asin(Math.sqrt(h));
+}

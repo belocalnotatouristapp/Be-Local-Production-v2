@@ -132,6 +132,20 @@ function PlaceDetail() {
             </ul>
           </InsightCard>
 
+          {/* Actividades (solo si el lugar las define) */}
+          {place.activities && place.activities.length > 0 && (
+            <InsightCard icon={<Compass className="w-4 h-4 text-primary" />} title="Actividades">
+              <ul className="space-y-1.5 mt-1">
+                {place.activities.map((act, i) => (
+                  <li key={i} className="flex gap-2 text-xs text-foreground/90">
+                    <span className="text-primary mt-[2px]">·</span>
+                    <span>{act}</span>
+                  </li>
+                ))}
+              </ul>
+            </InsightCard>
+          )}
+
           {/* Seguridad */}
           {!modoLocal || true ? (
             <InsightCard icon={<Shield className="w-4 h-4 text-primary" />} title="Seguridad">

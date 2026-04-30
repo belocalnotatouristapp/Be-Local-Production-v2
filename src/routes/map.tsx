@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useState, useRef, useCallback } from "react";
-import { Search, SlidersHorizontal, Sun, Moon, Check, Crown, MapPin, Plus, Minus, Locate } from "lucide-react";
-import { places, safetyZones, safetyColor, planLabel } from "@/lib/data";
+import { useState, useRef, useCallback, useEffect } from "react";
+import { Search, SlidersHorizontal, Sun, Moon, Check, Crown, MapPin, Plus, Minus, Locate, Sparkles } from "lucide-react";
+import { places, safetyZones, safetyColor, planLabel, cityCenter, distanceKm } from "@/lib/data";
 import { useApp } from "@/lib/store";
 import { UserAvatar } from "@/components/UserAvatar";
 import { BottomNav } from "@/components/BottomNav";
@@ -20,9 +20,34 @@ function MapScreen() {
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [isInteracting, setIsInteracting] = useState(false);
+  const [userCoords, setUserCoords] = useState<{ lat: number; lng: number } | null>(null);
   const selectedPlace = places.find((p) => p.id === selected);
 
-  const visiblePlaces = places.filter((p) => (plan === "adventurer" ? !p.exclusive : true));
+  // Proximity context: if user is within ~80km of Ciudad Juárez (or no geo), surface nearby experiences
+  const nearJuarez =
+    !userCoords || distanceKm(userCoords, cityCenter.juarez) < 80;
+
+  const visiblePlaces = places
+    .filter((p) => (plan === "adventurer" ? !p.exclusive : true))
+    .map((p) => ({
+      ...p,
+      isRecommended: !!p.recommended && nearJuarez,
+      distanceKm: p.coords && userCoords ? distanceKm(userCoords, p.coords) : null,
+    }));
+
+  // Real-time geolocation (silent, opt-in by browser)
+  useEffect(() => {
+    if (typeof navigator === "undefined" || !navigator.geolocation) return;
+    const id = navigator.geolocation.watchPosition(
+      (pos) => setUserCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+      () => {
+        // Permission denied or unavailable — keep default (assume Juárez context)
+      },
+      { enableHighAccuracy: false, maximumAge: 60_000, timeout: 10_000 },
+    );
+    return () => navigator.geolocation.clearWatch(id);
+  }, []);
+
 
   const pointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
   const gestureRef = useRef({
@@ -161,9 +186,13 @@ function MapScreen() {
               className="absolute -translate-x-1/2 -translate-y-1/2 z-10 active:scale-95 transition-transform"
               style={{ left: `${p.position.x}%`, top: `${p.position.y}%` }}
             >
-              <div className="relative">
+              <div className={`relative ${p.isRecommended ? "pulse-ring rounded-full" : ""}`}>
                 <div className={`w-9 h-9 rounded-full overflow-hidden ring-2 shadow-lg ${
-                  selected === p.id ? "ring-primary scale-125" : "ring-white/80"
+                  selected === p.id
+                    ? "ring-primary scale-125"
+                    : p.isRecommended
+                      ? "ring-accent"
+                      : "ring-white/80"
                 } transition-all`}>
                   <img src={p.image} alt={p.name} className="w-full h-full object-cover" />
                 </div>
@@ -175,6 +204,11 @@ function MapScreen() {
                 {p.exclusive && (
                   <div className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-accent flex items-center justify-center ring-2 ring-background">
                     <Crown className="w-2.5 h-2.5 text-accent-foreground" />
+                  </div>
+                )}
+                {p.isRecommended && !p.exclusive && (
+                  <div className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-accent flex items-center justify-center ring-2 ring-background">
+                    <Sparkles className="w-2.5 h-2.5 text-accent-foreground" />
                   </div>
                 )}
               </div>
