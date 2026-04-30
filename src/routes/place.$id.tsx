@@ -1,5 +1,5 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { ArrowLeft, Check, Heart, Share2, Crown, Star, Shield, Clock } from "lucide-react";
+import { ArrowLeft, Check, Heart, Share2, Crown, Shield, Clock, Wallet, Compass, CalendarRange } from "lucide-react";
 import { places, budgetLabel, safetyLabel, safetyColor } from "@/lib/data";
 import { useApp } from "@/lib/store";
 
@@ -16,16 +16,11 @@ export const Route = createFileRoute("/place/$id")({
 function PlaceDetail() {
   const { id } = Route.useParams();
   const place = places.find((p) => p.id === id);
-  const { visited, toggleVisited } = useApp();
+  const { visited, toggleVisited, modoLocal, setModoLocal } = useApp();
 
   if (!place) throw notFound();
   const isVisited = visited.has(place.id);
-
-  const reviews = [
-    { user: "Andrés M.", rating: 5, text: "Auténtico y muy seguro. Volvería sin pensarlo.", time: "Hace 2 días" },
-    { user: "Lucía P.", rating: 5, text: "Mi rincón favorito de la ciudad. ¡Imprescindible!", time: "Hace 1 semana" },
-    { user: "Diego R.", rating: 4, text: "Buen ambiente local, llega temprano.", time: "Hace 2 semanas" },
-  ];
+  const ins = place.insight;
 
   return (
     <div className="relative h-full w-full overflow-y-auto no-scrollbar">
@@ -68,13 +63,12 @@ function PlaceDetail() {
           {place.categoryLabel}
         </p>
         <h1 className="text-2xl font-bold mt-1">{place.name}</h1>
-        <p className="text-sm text-muted-foreground mt-1">📍 {place.area}, Ciudad Juárez</p>
+        <p className="text-sm text-muted-foreground mt-1">📍 {place.area}</p>
 
-        <div className="flex items-center gap-2 mt-3">
-          <div className="flex items-center gap-1 bg-card rounded-full px-3 py-1">
-            <Star className="w-3.5 h-3.5 fill-accent text-accent" />
-            <span className="text-sm font-semibold">{place.rating}</span>
-            <span className="text-xs text-muted-foreground">({place.reviews})</span>
+        <div className="flex items-center gap-2 mt-3 flex-wrap">
+          <div className="flex items-center gap-1.5 bg-card rounded-full px-3 py-1 border border-border">
+            <Wallet className="w-3.5 h-3.5 text-primary" />
+            <span className="text-xs font-semibold">{ins.precioLocal}</span>
           </div>
           <div
             className="rounded-full px-3 py-1 text-xs font-medium flex items-center gap-1.5"
@@ -85,53 +79,95 @@ function PlaceDetail() {
           </div>
         </div>
 
-        {/* Quick info */}
-        <div className="grid grid-cols-3 gap-3 mt-5">
-          <Stat label="Presupuesto" value={budgetLabel[place.budget].split(" ")[0]} />
-          <Stat label="Mejor hora" value={place.bestTime === "dia" ? "Día" : place.bestTime === "noche" ? "Noche" : "Día/Noche"} />
-          <Stat label="Distancia" value="1.2 km" />
-        </div>
-
-        {/* Description */}
-        <div className="mt-6">
-          <h2 className="text-sm font-semibold mb-2">Descripción</h2>
-          <p className="text-sm text-muted-foreground leading-relaxed">{place.description}</p>
-        </div>
-
-        {/* Safety insight */}
-        <div className="mt-5 p-4 rounded-2xl bg-card border border-border">
-          <div className="flex items-center gap-2 mb-2">
-            <Shield className="w-4 h-4 text-primary" />
-            <h3 className="text-sm font-semibold">Percepción de seguridad</h3>
+        {/* Modo Local toggle */}
+        <button
+          onClick={() => setModoLocal(!modoLocal)}
+          className={`mt-4 w-full p-3 rounded-2xl border flex items-center justify-between transition-all ${
+            modoLocal
+              ? "bg-primary/10 border-primary/40"
+              : "bg-card border-border"
+          }`}
+        >
+          <div className="flex items-center gap-2">
+            <Compass className={`w-4 h-4 ${modoLocal ? "text-primary" : "text-muted-foreground"}`} />
+            <div className="text-left">
+              <p className="text-xs font-semibold">Modo Local</p>
+              <p className="text-[10px] text-muted-foreground">
+                {modoLocal ? "Mostrando lo esencial" : "Prioriza precio, acción y seguridad"}
+              </p>
+            </div>
           </div>
-          <p className="text-xs text-muted-foreground">
-            Los locales califican esta zona como <strong className="text-foreground">{safetyLabel[place.safety].toLowerCase()}</strong>.
-            Recomendamos llegar en transporte privado después de las 22:00.
+          <span className={`w-9 h-5 rounded-full p-0.5 transition-colors ${modoLocal ? "bg-primary" : "bg-border"}`}>
+            <span className={`block w-4 h-4 rounded-full bg-white transition-transform ${modoLocal ? "translate-x-4" : ""}`} />
+          </span>
+        </button>
+
+        {/* INSIGHT LOCAL */}
+        <section className="mt-6">
+          <div className="flex items-center justify-between mb-3">
+            <h2 className="text-sm font-semibold flex items-center gap-2">
+              <span className="inline-block w-1 h-4 rounded-full bg-primary" />
+              Insight Local
+            </h2>
+            <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
+              Información práctica
+            </span>
+          </div>
+
+          {/* Precio */}
+          <InsightCard icon={<Wallet className="w-4 h-4 text-primary" />} title="Precio">
+            <Row label="Rango local" value={ins.precioLocal} strong />
+            <Row label="Variación para visitante" value={ins.precioVisitante} />
+          </InsightCard>
+
+          {/* Cómo actuar */}
+          <InsightCard icon={<Compass className="w-4 h-4 text-primary" />} title="Cómo actuar">
+            <ul className="space-y-1.5 mt-1">
+              {ins.comoActuar.map((tip, i) => (
+                <li key={i} className="flex gap-2 text-xs text-foreground/90">
+                  <span className="text-primary mt-[2px]">·</span>
+                  <span>{tip}</span>
+                </li>
+              ))}
+            </ul>
+          </InsightCard>
+
+          {/* Seguridad */}
+          {!modoLocal || true ? (
+            <InsightCard icon={<Shield className="w-4 h-4 text-primary" />} title="Seguridad">
+              <Row label="Día" value={ins.seguridadDia} />
+              <Row label="Noche" value={ins.seguridadNoche} />
+            </InsightCard>
+          ) : null}
+
+          {/* Mejor momento */}
+          {!modoLocal && (
+            <InsightCard icon={<Clock className="w-4 h-4 text-primary" />} title="Mejor momento">
+              <p className="text-xs text-foreground/90 mt-1">{ins.mejorMomento}</p>
+            </InsightCard>
+          )}
+
+          {/* Temporadas */}
+          {!modoLocal && (
+            <InsightCard icon={<CalendarRange className="w-4 h-4 text-primary" />} title="Temporadas">
+              <Row label="Alta afluencia" value={ins.temporadaAlta} />
+              <Row label="Baja afluencia" value={ins.temporadaBaja} />
+            </InsightCard>
+          )}
+
+          {/* Nota */}
+          <p className="text-[11px] text-muted-foreground italic mt-3 px-1">
+            {ins.nota}.
           </p>
-        </div>
+        </section>
 
-        {/* Reviews */}
-        <div className="mt-6">
-          <h2 className="text-sm font-semibold mb-3">Reseñas de locales</h2>
-          <div className="space-y-3">
-            {reviews.map((r) => (
-              <div key={r.user} className="p-4 rounded-2xl bg-card border border-border">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-semibold">{r.user}</span>
-                  <span className="text-[10px] text-muted-foreground flex items-center gap-1">
-                    <Clock className="w-3 h-3" /> {r.time}
-                  </span>
-                </div>
-                <div className="flex gap-0.5 my-1">
-                  {Array.from({ length: r.rating }).map((_, i) => (
-                    <Star key={i} className="w-3 h-3 fill-accent text-accent" />
-                  ))}
-                </div>
-                <p className="text-xs text-muted-foreground">{r.text}</p>
-              </div>
-            ))}
+        {/* Descripción contextual */}
+        {!modoLocal && (
+          <div className="mt-6">
+            <h2 className="text-sm font-semibold mb-2">Contexto</h2>
+            <p className="text-sm text-muted-foreground leading-relaxed">{place.description}</p>
           </div>
-        </div>
+        )}
       </div>
 
       {/* CTA */}
@@ -157,11 +193,33 @@ function PlaceDetail() {
   );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
+function InsightCard({
+  icon,
+  title,
+  children,
+}: {
+  icon: React.ReactNode;
+  title: string;
+  children: React.ReactNode;
+}) {
   return (
-    <div className="text-center p-3 rounded-2xl bg-card border border-border">
-      <p className="text-[10px] uppercase tracking-wider text-muted-foreground">{label}</p>
-      <p className="text-sm font-bold mt-0.5">{value}</p>
+    <div className="mt-3 p-4 rounded-2xl bg-card border border-border">
+      <div className="flex items-center gap-2 mb-1">
+        {icon}
+        <h3 className="text-xs font-semibold uppercase tracking-wider">{title}</h3>
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function Row({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
+  return (
+    <div className="flex items-baseline justify-between gap-3 py-1">
+      <span className="text-[11px] text-muted-foreground shrink-0">{label}</span>
+      <span className={`text-xs text-right ${strong ? "font-semibold text-foreground" : "text-foreground/90"}`}>
+        {value}
+      </span>
     </div>
   );
 }
