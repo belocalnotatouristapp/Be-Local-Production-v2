@@ -43,6 +43,12 @@ export interface Place {
   image: string;
   area: string;
   position: { x: number; y: number }; // % on map
+  /** Real geo coordinates (lat/lng) for proximity-aware features */
+  coords?: { lat: number; lng: number };
+  /** Local activities to do at the place */
+  activities?: string[];
+  /** Recommended as a contextual experience near the user */
+  recommended?: boolean;
   visited?: boolean;
   exclusive?: boolean; // executive only
   bestTime: "dia" | "noche" | "ambos";
