@@ -186,9 +186,13 @@ function MapScreen() {
               className="absolute -translate-x-1/2 -translate-y-1/2 z-10 active:scale-95 transition-transform"
               style={{ left: `${p.position.x}%`, top: `${p.position.y}%` }}
             >
-              <div className="relative">
+              <div className={`relative ${p.isRecommended ? "pulse-ring rounded-full" : ""}`}>
                 <div className={`w-9 h-9 rounded-full overflow-hidden ring-2 shadow-lg ${
-                  selected === p.id ? "ring-primary scale-125" : "ring-white/80"
+                  selected === p.id
+                    ? "ring-primary scale-125"
+                    : p.isRecommended
+                      ? "ring-accent"
+                      : "ring-white/80"
                 } transition-all`}>
                   <img src={p.image} alt={p.name} className="w-full h-full object-cover" />
                 </div>
@@ -200,6 +204,11 @@ function MapScreen() {
                 {p.exclusive && (
                   <div className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-accent flex items-center justify-center ring-2 ring-background">
                     <Crown className="w-2.5 h-2.5 text-accent-foreground" />
+                  </div>
+                )}
+                {p.isRecommended && !p.exclusive && (
+                  <div className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-accent flex items-center justify-center ring-2 ring-background">
+                    <Sparkles className="w-2.5 h-2.5 text-accent-foreground" />
                   </div>
                 )}
               </div>
