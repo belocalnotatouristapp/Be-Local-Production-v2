@@ -170,21 +170,21 @@ function PlaceDetail() {
         )}
       </div>
 
-      {/* CTA fija inferior centrada */}
-      <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-40 w-[92%] max-w-md px-2 pointer-events-none">
-        <div className="pointer-events-auto glass-strong rounded-full p-1.5 flex gap-1.5 shadow-floating">
+      {/* CTA fija al fondo de la página */}
+      <div className="fixed bottom-0 left-0 right-0 z-40 glass-strong border-t border-border/50 px-5 pt-3 pb-5">
+        <div className="flex gap-2 max-w-md mx-auto">
           <button
             onClick={() => toggleVisited(place.id)}
-            className={`px-4 py-3 rounded-full font-semibold text-sm flex items-center gap-1.5 transition-all active:scale-95 ${
+            className={`px-4 py-3.5 rounded-2xl font-semibold text-sm flex items-center gap-2 transition-all active:scale-95 ${
               isVisited
                 ? "bg-[oklch(0.72_0.16_155)] text-white"
-                : "bg-card/60 text-foreground"
+                : "bg-card border border-border"
             }`}
           >
             <Check className="w-4 h-4" strokeWidth={3} />
             {isVisited ? "Visitado" : "Marcar"}
           </button>
-          <button className="flex-1 rounded-full bg-gradient-to-r from-primary to-accent text-primary-foreground font-semibold py-3 text-sm active:scale-[0.98] shadow-glow">
+          <button className="flex-1 rounded-2xl bg-gradient-to-r from-primary to-accent text-primary-foreground font-semibold py-3.5 text-sm active:scale-[0.98] shadow-glow">
             Cómo llegar
           </button>
         </div>
