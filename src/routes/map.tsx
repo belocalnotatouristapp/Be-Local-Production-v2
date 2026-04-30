@@ -20,9 +20,34 @@ function MapScreen() {
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [isInteracting, setIsInteracting] = useState(false);
+  const [userCoords, setUserCoords] = useState<{ lat: number; lng: number } | null>(null);
   const selectedPlace = places.find((p) => p.id === selected);
 
-  const visiblePlaces = places.filter((p) => (plan === "adventurer" ? !p.exclusive : true));
+  // Proximity context: if user is within ~80km of Ciudad Juárez (or no geo), surface nearby experiences
+  const nearJuarez =
+    !userCoords || distanceKm(userCoords, cityCenter.juarez) < 80;
+
+  const visiblePlaces = places
+    .filter((p) => (plan === "adventurer" ? !p.exclusive : true))
+    .map((p) => ({
+      ...p,
+      isRecommended: !!p.recommended && nearJuarez,
+      distanceKm: p.coords && userCoords ? distanceKm(userCoords, p.coords) : null,
+    }));
+
+  // Real-time geolocation (silent, opt-in by browser)
+  useEffect(() => {
+    if (typeof navigator === "undefined" || !navigator.geolocation) return;
+    const id = navigator.geolocation.watchPosition(
+      (pos) => setUserCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+      () => {
+        // Permission denied or unavailable — keep default (assume Juárez context)
+      },
+      { enableHighAccuracy: false, maximumAge: 60_000, timeout: 10_000 },
+    );
+    return () => navigator.geolocation.clearWatch(id);
+  }, []);
+
 
   const pointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
   const gestureRef = useRef({
