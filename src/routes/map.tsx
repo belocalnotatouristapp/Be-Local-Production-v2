@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useState, useRef, useCallback } from "react";
-import { Search, SlidersHorizontal, Sun, Moon, Check, Crown, MapPin, Plus, Minus, Locate } from "lucide-react";
-import { places, safetyZones, safetyColor, planLabel } from "@/lib/data";
+import { useState, useRef, useCallback, useEffect } from "react";
+import { Search, SlidersHorizontal, Sun, Moon, Check, Crown, MapPin, Plus, Minus, Locate, Sparkles } from "lucide-react";
+import { places, safetyZones, safetyColor, planLabel, cityCenter, distanceKm } from "@/lib/data";
 import { useApp } from "@/lib/store";
 import { UserAvatar } from "@/components/UserAvatar";
 import { BottomNav } from "@/components/BottomNav";
