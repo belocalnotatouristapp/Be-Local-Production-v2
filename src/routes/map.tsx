@@ -1,7 +1,16 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useState, useRef, useCallback, useEffect } from "react";
+import { useState, useRef, useEffect } from "react";
+import mapboxgl from "mapbox-gl";
+import "mapbox-gl/dist/mapbox-gl.css";
 import { Search, SlidersHorizontal, Sun, Moon, Check, Crown, MapPin, Plus, Minus, Locate, Sparkles } from "lucide-react";
-import { places, safetyZones, safetyColor, planLabel, cityCenter, distanceKm } from "@/lib/data";
+import {
+  places,
+  planLabel,
+  cityCenter,
+  distanceKm,
+  chihuahuaBounds,
+  chihuahuaCenter,
+} from "@/lib/data";
 import { useApp } from "@/lib/store";
 import { UserAvatar } from "@/components/UserAvatar";
 import { BottomNav } from "@/components/BottomNav";
@@ -10,270 +19,295 @@ export const Route = createFileRoute("/map")({
   component: MapScreen,
 });
 
-const MIN_ZOOM = 0.8;
-const MAX_ZOOM = 4;
+const MAPBOX_TOKEN = import.meta.env.VITE_MAPBOX_PUBLIC_TOKEN as string | undefined;
 
 function MapScreen() {
   const navigate = useNavigate();
   const { isNight, setNight, visited, plan } = useApp();
   const [selected, setSelected] = useState<string | null>(null);
-  const [zoom, setZoom] = useState(1);
-  const [pan, setPan] = useState({ x: 0, y: 0 });
-  const [isInteracting, setIsInteracting] = useState(false);
   const [userCoords, setUserCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [mapReady, setMapReady] = useState(false);
+
+  const mapContainerRef = useRef<HTMLDivElement | null>(null);
+  const mapRef = useRef<mapboxgl.Map | null>(null);
+  const markersRef = useRef<mapboxgl.Marker[]>([]);
+  const userMarkerRef = useRef<mapboxgl.Marker | null>(null);
+
   const selectedPlace = places.find((p) => p.id === selected);
 
-  // Proximity context: if user is within ~80km of Ciudad Juárez (or no geo), surface nearby experiences
-  const nearJuarez =
-    !userCoords || distanceKm(userCoords, cityCenter.juarez) < 80;
+  const nearJuarez = !userCoords || distanceKm(userCoords, cityCenter.juarez) < 80;
 
   const visiblePlaces = places
     .filter((p) => (plan === "adventurer" ? !p.exclusive : true))
+    .filter((p) => !!p.coords)
     .map((p) => ({
       ...p,
       isRecommended: !!p.recommended && nearJuarez,
       distanceKm: p.coords && userCoords ? distanceKm(userCoords, p.coords) : null,
     }));
 
-  // Real-time geolocation (silent, opt-in by browser)
+  // Geolocation watcher
   useEffect(() => {
     if (typeof navigator === "undefined" || !navigator.geolocation) return;
     const id = navigator.geolocation.watchPosition(
       (pos) => setUserCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
-      () => {
-        // Permission denied or unavailable — keep default (assume Juárez context)
-      },
+      () => {},
       { enableHighAccuracy: false, maximumAge: 60_000, timeout: 10_000 },
     );
     return () => navigator.geolocation.clearWatch(id);
   }, []);
 
+  // Initialize Mapbox map
+  useEffect(() => {
+    if (!mapContainerRef.current || mapRef.current || !MAPBOX_TOKEN) return;
+    mapboxgl.accessToken = MAPBOX_TOKEN;
 
-  const pointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
-  const gestureRef = useRef({
-    startDist: 0,
-    startZoom: 1,
-    panStart: null as { x: number; y: number } | null,
-    panOrigin: { x: 0, y: 0 },
-  });
+    const map = new mapboxgl.Map({
+      container: mapContainerRef.current,
+      style: isNight
+        ? "mapbox://styles/mapbox/dark-v11"
+        : "mapbox://styles/mapbox/navigation-night-v1",
+      center: [chihuahuaCenter.lng, chihuahuaCenter.lat],
+      zoom: 5.2,
+      minZoom: 4.5,
+      maxZoom: 16,
+      maxBounds: [
+        [chihuahuaBounds[0] - 1.5, chihuahuaBounds[1] - 1.5],
+        [chihuahuaBounds[2] + 1.5, chihuahuaBounds[3] + 1.5],
+      ],
+      attributionControl: false,
+      logoPosition: "bottom-left",
+    });
 
-  const clampZoom = (z: number) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z));
-  const zoomIn = () => setZoom((z) => clampZoom(+(z + 0.25).toFixed(2)));
-  const zoomOut = () => setZoom((z) => clampZoom(+(z - 0.25).toFixed(2)));
-  const resetZoom = () => {
-    setZoom(1);
-    setPan({ x: 0, y: 0 });
-  };
+    map.on("load", () => {
+      // Fit to entire state on first load
+      map.fitBounds(
+        [
+          [chihuahuaBounds[0], chihuahuaBounds[1]],
+          [chihuahuaBounds[2], chihuahuaBounds[3]],
+        ],
+        { padding: { top: 160, bottom: 200, left: 30, right: 30 }, duration: 0 },
+      );
 
-  const onPointerDown = useCallback((e: React.PointerEvent) => {
-    (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
-    pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    const pts = Array.from(pointersRef.current.values());
-    if (pts.length === 2) {
-      const dx = pts[0].x - pts[1].x;
-      const dy = pts[0].y - pts[1].y;
-      gestureRef.current.startDist = Math.hypot(dx, dy);
-      gestureRef.current.startZoom = zoom;
-      gestureRef.current.panStart = null;
-      setIsInteracting(true);
-    } else if (pts.length === 1) {
-      gestureRef.current.panStart = { x: pts[0].x, y: pts[0].y };
-      gestureRef.current.panOrigin = { ...pan };
-    }
-  }, [zoom, pan]);
-
-  const onPointerMove = useCallback((e: React.PointerEvent) => {
-    if (!pointersRef.current.has(e.pointerId)) return;
-    pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    const pts = Array.from(pointersRef.current.values());
-    if (pts.length === 2) {
-      const dx = pts[0].x - pts[1].x;
-      const dy = pts[0].y - pts[1].y;
-      const dist = Math.hypot(dx, dy);
-      const ratio = dist / (gestureRef.current.startDist || 1);
-      setZoom(clampZoom(gestureRef.current.startZoom * ratio));
-    } else if (pts.length === 1 && gestureRef.current.panStart) {
-      const dx = pts[0].x - gestureRef.current.panStart.x;
-      const dy = pts[0].y - gestureRef.current.panStart.y;
-      if (Math.abs(dx) + Math.abs(dy) > 3) {
-        setIsInteracting(true);
-        setPan({
-          x: gestureRef.current.panOrigin.x + dx,
-          y: gestureRef.current.panOrigin.y + dy,
+      // Subtle Be Local tint overlay (warm orange wash)
+      try {
+        map.addLayer({
+          id: "belocal-tint",
+          type: "background",
+          paint: {
+            "background-color": "#ff7a45",
+            "background-opacity": 0.04,
+          },
         });
+      } catch {
+        // ignore if style not ready
       }
-    }
+
+      setMapReady(true);
+    });
+
+    mapRef.current = map;
+
+    return () => {
+      markersRef.current.forEach((m) => m.remove());
+      markersRef.current = [];
+      userMarkerRef.current?.remove();
+      userMarkerRef.current = null;
+      map.remove();
+      mapRef.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const onPointerUp = useCallback((e: React.PointerEvent) => {
-    pointersRef.current.delete(e.pointerId);
-    if (pointersRef.current.size === 0) {
-      gestureRef.current.panStart = null;
-      setIsInteracting(false);
-    } else if (pointersRef.current.size === 1) {
-      const remaining = Array.from(pointersRef.current.values())[0];
-      gestureRef.current.panStart = { x: remaining.x, y: remaining.y };
-      gestureRef.current.panOrigin = { ...pan };
+  // Toggle day/night style
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady) return;
+    map.setStyle(
+      isNight
+        ? "mapbox://styles/mapbox/dark-v11"
+        : "mapbox://styles/mapbox/navigation-night-v1",
+    );
+  }, [isNight, mapReady]);
+
+  // Render place markers
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady) return;
+
+    markersRef.current.forEach((m) => m.remove());
+    markersRef.current = [];
+
+    visiblePlaces.forEach((p) => {
+      if (!p.coords) return;
+      const el = document.createElement("button");
+      el.type = "button";
+      el.className = "belocal-marker";
+      el.style.cssText = `
+        width: 40px; height: 40px; border-radius: 9999px;
+        padding: 0; border: none; cursor: pointer;
+        background: transparent; position: relative;
+        transition: transform .15s ease;
+      `;
+      const isVisited = visited.has(p.id);
+      const isSel = selected === p.id;
+      const ringColor = isSel
+        ? "var(--primary)"
+        : p.isRecommended
+          ? "var(--accent)"
+          : "rgba(255,255,255,0.85)";
+      el.innerHTML = `
+        <div style="position:relative;width:100%;height:100%;">
+          ${p.isRecommended ? `<span style="position:absolute;inset:-4px;border-radius:9999px;background:var(--primary);opacity:.35;animation:pulse-ring 2s infinite;"></span>` : ""}
+          <div style="
+            position:relative;width:100%;height:100%;
+            border-radius:9999px;overflow:hidden;
+            box-shadow: 0 6px 18px -4px rgba(0,0,0,.55), 0 0 0 2px ${ringColor};
+            ${isSel ? "transform: scale(1.18);" : ""}
+            transition: transform .2s ease;
+          ">
+            <img src="${p.image}" alt="" style="width:100%;height:100%;object-fit:cover;display:block;" />
+          </div>
+          ${
+            isVisited
+              ? `<div style="position:absolute;bottom:-2px;right:-2px;width:16px;height:16px;border-radius:9999px;background:oklch(0.72 0.16 155);display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 2px var(--background);">
+                  <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                </div>`
+              : ""
+          }
+          ${
+            p.exclusive
+              ? `<div style="position:absolute;top:-3px;right:-3px;width:16px;height:16px;border-radius:9999px;background:var(--accent);display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 2px var(--background);">
+                  <svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor" style="color:var(--accent-foreground);"><path d="M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5zm0 2h14v2H5v-2z"/></svg>
+                </div>`
+              : p.isRecommended
+                ? `<div style="position:absolute;top:-3px;right:-3px;width:16px;height:16px;border-radius:9999px;background:var(--accent);display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 2px var(--background);">
+                    <svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor" style="color:var(--accent-foreground);"><path d="M12 2l1.5 4.5L18 8l-4.5 1.5L12 14l-1.5-4.5L6 8l4.5-1.5L12 2z"/></svg>
+                  </div>`
+                : ""
+          }
+        </div>
+      `;
+      el.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        setSelected(p.id);
+        map.flyTo({ center: [p.coords!.lng, p.coords!.lat], zoom: Math.max(map.getZoom(), 9), speed: 1.2 });
+      });
+
+      const marker = new mapboxgl.Marker({ element: el, anchor: "center" })
+        .setLngLat([p.coords.lng, p.coords.lat])
+        .addTo(map);
+      markersRef.current.push(marker);
+    });
+  }, [mapReady, visiblePlaces.length, selected, visited, plan]);
+
+  // User marker
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady || !userCoords) return;
+    if (userMarkerRef.current) {
+      userMarkerRef.current.setLngLat([userCoords.lng, userCoords.lat]);
+      return;
     }
-  }, [pan]);
+    const el = document.createElement("div");
+    el.style.cssText = `
+      width: 22px; height: 22px; border-radius: 9999px;
+      background: var(--primary);
+      box-shadow: 0 0 0 4px rgba(255,122,69,0.25), 0 0 0 2px var(--background);
+      position: relative;
+    `;
+    el.innerHTML = `<span style="position:absolute;inset:0;border-radius:9999px;background:var(--primary);opacity:.5;animation:pulse-ring 2s infinite;"></span>`;
+    userMarkerRef.current = new mapboxgl.Marker({ element: el })
+      .setLngLat([userCoords.lng, userCoords.lat])
+      .addTo(map);
+  }, [userCoords, mapReady]);
+
+  const zoomIn = () => mapRef.current?.zoomIn();
+  const zoomOut = () => mapRef.current?.zoomOut();
+  const resetView = () => {
+    mapRef.current?.fitBounds(
+      [
+        [chihuahuaBounds[0], chihuahuaBounds[1]],
+        [chihuahuaBounds[2], chihuahuaBounds[3]],
+      ],
+      { padding: { top: 160, bottom: 200, left: 30, right: 30 }, duration: 800 },
+    );
+  };
+  const locateMe = () => {
+    if (userCoords) {
+      mapRef.current?.flyTo({ center: [userCoords.lng, userCoords.lat], zoom: 12, speed: 1.4 });
+    } else {
+      resetView();
+    }
+  };
 
   return (
     <div className="relative h-full w-full overflow-hidden">
-      {/* Gesture surface (zoom + pan) — debajo de la top bar y controles */}
-      <div
-        className="absolute inset-0 touch-none select-none"
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-        onPointerCancel={onPointerUp}
-      >
-      <div
-        className={`absolute inset-0 origin-center ${isInteracting ? "" : "transition-transform duration-300 ease-out"}`}
-        style={{ transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoom})` }}
-      >
-      {/* Map background */}
-      <div
-        className="absolute inset-0 transition-colors duration-700"
-        style={{
-          background: isNight
-            ? "radial-gradient(ellipse at 30% 30%, oklch(0.20 0.04 260) 0%, oklch(0.10 0.02 260) 70%)"
-            : "radial-gradient(ellipse at 30% 30%, oklch(0.32 0.04 220) 0%, oklch(0.18 0.02 260) 70%)",
-        }}
-      >
-        {/* Streets pattern */}
-        <svg className="absolute inset-0 w-full h-full opacity-30" viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice">
-          <defs>
-            <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
-              <path d="M 40 0 L 0 0 0 40" fill="none" stroke={isNight ? "oklch(0.30 0.02 260)" : "oklch(0.35 0.02 220)"} strokeWidth="0.5" />
-            </pattern>
-          </defs>
-          <rect width="100%" height="100%" fill="url(#grid)" />
-          {/* Major roads */}
-          <path d="M 0 320 Q 200 280 400 360" stroke={isNight ? "oklch(0.40 0.02 260)" : "oklch(0.50 0.03 220)"} strokeWidth="6" fill="none" opacity="0.5" />
-          <path d="M 80 0 L 120 800" stroke={isNight ? "oklch(0.40 0.02 260)" : "oklch(0.50 0.03 220)"} strokeWidth="5" fill="none" opacity="0.5" />
-          <path d="M 280 0 Q 250 400 320 800" stroke={isNight ? "oklch(0.40 0.02 260)" : "oklch(0.50 0.03 220)"} strokeWidth="5" fill="none" opacity="0.5" />
-          <path d="M 0 560 L 400 540" stroke={isNight ? "oklch(0.40 0.02 260)" : "oklch(0.50 0.03 220)"} strokeWidth="4" fill="none" opacity="0.5" />
-        </svg>
+      {/* Mapbox container */}
+      <div ref={mapContainerRef} className="absolute inset-0" />
 
-        {/* Safety zones */}
-        {safetyZones.map((z) => {
-          // At night, semi becomes unsafe (subtle simulation)
-          const lvl = isNight && z.level === "semi" ? "insegura" : z.level;
-          return (
-            <div
-              key={z.id}
-              className="absolute rounded-full pointer-events-none transition-all duration-700"
-              style={{
-                left: `${z.x}%`,
-                top: `${z.y}%`,
-                width: `${z.r * 2}%`,
-                height: `${z.r * 2}%`,
-                transform: "translate(-50%, -50%)",
-                background: `radial-gradient(circle, ${safetyColor[lvl]} 0%, transparent 70%)`,
-                opacity: lvl === "segura" ? 0.25 : lvl === "semi" ? 0.28 : 0.35,
-              }}
-            />
-          );
-        })}
-
-        {/* Place pins */}
-        {visiblePlaces.map((p) => {
-          const isVisited = visited.has(p.id);
-          return (
-            <button
-              key={p.id}
-              onClick={() => setSelected(p.id)}
-              className="absolute -translate-x-1/2 -translate-y-1/2 z-10 active:scale-95 transition-transform"
-              style={{ left: `${p.position.x}%`, top: `${p.position.y}%` }}
-            >
-              <div className={`relative ${p.isRecommended ? "pulse-ring rounded-full" : ""}`}>
-                <div className={`w-9 h-9 rounded-full overflow-hidden ring-2 shadow-lg ${
-                  selected === p.id
-                    ? "ring-primary scale-125"
-                    : p.isRecommended
-                      ? "ring-accent"
-                      : "ring-white/80"
-                } transition-all`}>
-                  <img src={p.image} alt={p.name} className="w-full h-full object-cover" />
-                </div>
-                {isVisited && (
-                  <div className="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-[oklch(0.72_0.16_155)] flex items-center justify-center ring-2 ring-background">
-                    <Check className="w-2.5 h-2.5 text-white" strokeWidth={3} />
-                  </div>
-                )}
-                {p.exclusive && (
-                  <div className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-accent flex items-center justify-center ring-2 ring-background">
-                    <Crown className="w-2.5 h-2.5 text-accent-foreground" />
-                  </div>
-                )}
-                {p.isRecommended && !p.exclusive && (
-                  <div className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-accent flex items-center justify-center ring-2 ring-background">
-                    <Sparkles className="w-2.5 h-2.5 text-accent-foreground" />
-                  </div>
-                )}
-              </div>
-            </button>
-          );
-        })}
-
-        {/* User pin */}
-        <div
-          className="absolute -translate-x-1/2 -translate-y-1/2 z-20"
-          style={{ left: "45%", top: "50%" }}
-        >
-          <div className="relative pulse-ring rounded-full">
-            <div className="relative">
-              <UserAvatar size={48} />
-              <div className="absolute inset-0 rounded-full ring-[3px] ring-primary" />
-            </div>
+      {!MAPBOX_TOKEN && (
+        <div className="absolute inset-0 flex items-center justify-center p-6 z-10 bg-background/90">
+          <div className="glass rounded-2xl p-5 text-sm text-center max-w-xs">
+            <p className="font-semibold mb-1">Mapa real no configurado</p>
+            <p className="text-muted-foreground text-xs">
+              Falta la variable <code>VITE_MAPBOX_PUBLIC_TOKEN</code>. Agrégala para activar el mapa de Chihuahua.
+            </p>
           </div>
         </div>
-      </div>
-      {/* end zoomable map layer */}
-      </div>
-      </div>
-      {/* end gesture surface */}
+      )}
+
+      {/* Subtle vignette to blend Mapbox with Be Local UI */}
+      <div
+        className="pointer-events-none absolute inset-0 z-[1]"
+        style={{
+          background:
+            "radial-gradient(ellipse at center, transparent 55%, rgba(15, 17, 28, 0.55) 100%)",
+        }}
+      />
 
       {/* Zoom controls */}
       <div className="absolute right-4 bottom-44 z-30 flex flex-col gap-2">
         <button
           onClick={zoomIn}
-          disabled={zoom >= MAX_ZOOM}
-          className="w-11 h-11 rounded-full glass flex items-center justify-center active:scale-90 transition-transform disabled:opacity-40"
+          className="w-11 h-11 rounded-full glass flex items-center justify-center active:scale-90 transition-transform"
           aria-label="Acercar"
         >
           <Plus className="w-5 h-5" />
         </button>
         <button
           onClick={zoomOut}
-          disabled={zoom <= MIN_ZOOM}
-          className="w-11 h-11 rounded-full glass flex items-center justify-center active:scale-90 transition-transform disabled:opacity-40"
+          className="w-11 h-11 rounded-full glass flex items-center justify-center active:scale-90 transition-transform"
           aria-label="Alejar"
         >
           <Minus className="w-5 h-5" />
         </button>
         <button
-          onClick={resetZoom}
+          onClick={locateMe}
           className="w-11 h-11 rounded-full glass flex items-center justify-center active:scale-90 transition-transform"
-          aria-label="Centrar"
+          aria-label="Mi ubicación"
         >
           <Locate className="w-4 h-4 text-primary" />
         </button>
-        <div className="text-[10px] text-center text-muted-foreground font-medium tabular-nums">
-          {Math.round(zoom * 100)}%
-        </div>
+        <button
+          onClick={resetView}
+          className="w-11 h-11 rounded-full glass flex items-center justify-center active:scale-90 transition-transform"
+          aria-label="Ver todo Chihuahua"
+        >
+          <span className="text-[9px] font-bold tracking-wider">CHIH</span>
+        </button>
       </div>
 
       {/* Top bar */}
-      <div className="absolute top-0 left-0 right-0 z-30 px-5 pt-12 pb-4">
-        <div className="flex items-center gap-3">
+      <div className="absolute top-0 left-0 right-0 z-30 px-5 pt-12 pb-4 pointer-events-none">
+        <div className="flex items-center gap-3 pointer-events-auto">
           <Link to="/profile">
             <UserAvatar size={42} ring />
           </Link>
           <div className="flex-1 glass rounded-full px-4 py-2.5 flex items-center gap-2">
             <Search className="w-4 h-4 text-muted-foreground" />
             <input
-              placeholder="Busca un lugar en Juárez…"
+              placeholder="Busca un lugar en Chihuahua…"
               className="flex-1 bg-transparent text-sm focus:outline-none"
             />
             <Link to="/explore" className="w-7 h-7 rounded-full bg-primary flex items-center justify-center">
@@ -282,10 +316,10 @@ function MapScreen() {
           </div>
         </div>
 
-        <div className="flex items-center justify-between mt-3">
+        <div className="flex items-center justify-between mt-3 pointer-events-auto">
           <div className="glass rounded-full px-3 py-1.5 flex items-center gap-1.5">
             <MapPin className="w-3 h-3 text-primary" />
-            <span className="text-[11px] font-medium">Ciudad Juárez</span>
+            <span className="text-[11px] font-medium">Estado de Chihuahua</span>
             <span className="text-[10px] text-muted-foreground">· {planLabel[plan]}</span>
           </div>
           <button
@@ -298,10 +332,10 @@ function MapScreen() {
         </div>
 
         {/* Legend */}
-        <div className="mt-3 flex items-center gap-3 text-[10px] text-muted-foreground">
-          <Legend color="var(--safe)" label="Segura" />
-          <Legend color="var(--medium)" label="Semi" />
-          <Legend color="var(--unsafe)" label="Insegura" />
+        <div className="mt-3 flex items-center gap-3 text-[10px] text-muted-foreground pointer-events-auto">
+          <Legend color="var(--accent)" label="Recomendado" icon="sparkle" />
+          <Legend color="oklch(0.72 0.16 155)" label="Visitado" icon="check" />
+          <Legend color="var(--accent)" label="Exclusivo" icon="crown" />
         </div>
       </div>
 
@@ -318,6 +352,11 @@ function MapScreen() {
                 {visited.has(selectedPlace.id) && (
                   <div className="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-[oklch(0.72_0.16_155)] flex items-center justify-center ring-2 ring-white/40">
                     <Check className="w-3 h-3 text-white" strokeWidth={3} />
+                  </div>
+                )}
+                {selectedPlace.exclusive && (
+                  <div className="absolute top-1.5 left-1.5 w-5 h-5 rounded-full bg-accent flex items-center justify-center ring-2 ring-white/40">
+                    <Crown className="w-3 h-3 text-accent-foreground" />
                   </div>
                 )}
               </div>
@@ -346,10 +385,17 @@ function MapScreen() {
   );
 }
 
-function Legend({ color, label }: { color: string; label: string }) {
+function Legend({ color, label, icon }: { color: string; label: string; icon: "sparkle" | "check" | "crown" }) {
   return (
     <div className="flex items-center gap-1">
-      <span className="w-2 h-2 rounded-full" style={{ background: color }} />
+      <span
+        className="w-3 h-3 rounded-full flex items-center justify-center"
+        style={{ background: color }}
+      >
+        {icon === "sparkle" && <Sparkles className="w-2 h-2 text-accent-foreground" />}
+        {icon === "check" && <Check className="w-2 h-2 text-white" strokeWidth={3} />}
+        {icon === "crown" && <Crown className="w-2 h-2 text-accent-foreground" />}
+      </span>
       <span>{label}</span>
     </div>
   );
