@@ -70,8 +70,9 @@ export const places: Place[] = [
     description:
       "Cocina mexicana de autor en el corazón del Pronaf. Conocido por su mole y sus enchiladas suizas.",
     image: restaurantImg,
-    area: "Pronaf",
+    area: "Pronaf, Cd. Juárez",
     position: { x: 42, y: 38 },
+    coords: { lat: 31.7165, lng: -106.4361 },
     visited: true,
     bestTime: "ambos",
     insight: {
@@ -101,8 +102,9 @@ export const places: Place[] = [
     description:
       "Café de especialidad con grano local y panadería propia. Punto habitual de la comunidad creativa.",
     image: cafeImg,
-    area: "Centro",
+    area: "Centro, Cd. Juárez",
     position: { x: 28, y: 52 },
+    coords: { lat: 31.7395, lng: -106.4869 },
     visited: true,
     bestTime: "dia",
     insight: {
@@ -131,8 +133,9 @@ export const places: Place[] = [
     description:
       "Taquería de barrio operando desde 1987. Pastor con piña, atención en banqueta.",
     image: tacosImg,
-    area: "Av. Tecnológico",
+    area: "Av. Tecnológico, Cd. Juárez",
     position: { x: 55, y: 60 },
+    coords: { lat: 31.6856, lng: -106.4290 },
     bestTime: "noche",
     insight: {
       precioLocal: "$15–22 MXN por taco",
@@ -161,8 +164,9 @@ export const places: Place[] = [
     description:
       "Hospedaje de referencia en Pronaf. Spa, alberca climatizada y servicios completos.",
     image: hotelImg,
-    area: "Pronaf",
+    area: "Pronaf, Cd. Juárez",
     position: { x: 48, y: 42 },
+    coords: { lat: 31.7188, lng: -106.4318 },
     exclusive: true,
     bestTime: "ambos",
     insight: {
@@ -192,8 +196,9 @@ export const places: Place[] = [
     description:
       "Rooftop con vista a Juárez y El Paso. Coctelería de autor, música en vivo los jueves.",
     image: barImg,
-    area: "Campos Elíseos",
+    area: "Campos Elíseos, Cd. Juárez",
     position: { x: 62, y: 32 },
+    coords: { lat: 31.7220, lng: -106.4180 },
     exclusive: true,
     bestTime: "noche",
     insight: {
