@@ -228,8 +228,9 @@ export const places: Place[] = [
     description:
       "Museo dedicado a la historia de la frontera. Exposiciones permanentes y temporales.",
     image: museumImg,
-    area: "Centro Histórico",
+    area: "Centro Histórico, Cd. Juárez",
     position: { x: 32, y: 46 },
+    coords: { lat: 31.7414, lng: -106.4862 },
     bestTime: "dia",
     insight: {
       precioLocal: "$30–50 MXN entrada general",
