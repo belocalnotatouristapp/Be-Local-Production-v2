@@ -70,8 +70,9 @@ export const places: Place[] = [
     description:
       "Cocina mexicana de autor en el corazón del Pronaf. Conocido por su mole y sus enchiladas suizas.",
     image: restaurantImg,
-    area: "Pronaf",
+    area: "Pronaf, Cd. Juárez",
     position: { x: 42, y: 38 },
+    coords: { lat: 31.7165, lng: -106.4361 },
     visited: true,
     bestTime: "ambos",
     insight: {
@@ -101,8 +102,9 @@ export const places: Place[] = [
     description:
       "Café de especialidad con grano local y panadería propia. Punto habitual de la comunidad creativa.",
     image: cafeImg,
-    area: "Centro",
+    area: "Centro, Cd. Juárez",
     position: { x: 28, y: 52 },
+    coords: { lat: 31.7395, lng: -106.4869 },
     visited: true,
     bestTime: "dia",
     insight: {
@@ -131,8 +133,9 @@ export const places: Place[] = [
     description:
       "Taquería de barrio operando desde 1987. Pastor con piña, atención en banqueta.",
     image: tacosImg,
-    area: "Av. Tecnológico",
+    area: "Av. Tecnológico, Cd. Juárez",
     position: { x: 55, y: 60 },
+    coords: { lat: 31.6856, lng: -106.4290 },
     bestTime: "noche",
     insight: {
       precioLocal: "$15–22 MXN por taco",
@@ -161,8 +164,9 @@ export const places: Place[] = [
     description:
       "Hospedaje de referencia en Pronaf. Spa, alberca climatizada y servicios completos.",
     image: hotelImg,
-    area: "Pronaf",
+    area: "Pronaf, Cd. Juárez",
     position: { x: 48, y: 42 },
+    coords: { lat: 31.7188, lng: -106.4318 },
     exclusive: true,
     bestTime: "ambos",
     insight: {
@@ -192,8 +196,9 @@ export const places: Place[] = [
     description:
       "Rooftop con vista a Juárez y El Paso. Coctelería de autor, música en vivo los jueves.",
     image: barImg,
-    area: "Campos Elíseos",
+    area: "Campos Elíseos, Cd. Juárez",
     position: { x: 62, y: 32 },
+    coords: { lat: 31.7220, lng: -106.4180 },
     exclusive: true,
     bestTime: "noche",
     insight: {
@@ -223,8 +228,9 @@ export const places: Place[] = [
     description:
       "Museo dedicado a la historia de la frontera. Exposiciones permanentes y temporales.",
     image: museumImg,
-    area: "Centro Histórico",
+    area: "Centro Histórico, Cd. Juárez",
     position: { x: 32, y: 46 },
+    coords: { lat: 31.7414, lng: -106.4862 },
     bestTime: "dia",
     insight: {
       precioLocal: "$30–50 MXN entrada general",
@@ -285,8 +291,199 @@ export const places: Place[] = [
   },
 
   // ─────────────────────────────────────────────
+  // Destinos clave del Estado de Chihuahua
+  // ─────────────────────────────────────────────
+  {
+    id: "chih-catedral",
+    city: "juarez",
+    name: "Catedral de Chihuahua",
+    category: "turistico",
+    categoryLabel: "Patrimonio barroco",
+    budget: "bajo",
+    safety: "segura",
+    description:
+      "Catedral barroca del siglo XVIII en el corazón de la capital. Plaza de Armas con vida local todo el día.",
+    image: museumImg,
+    area: "Chihuahua capital",
+    position: { x: 50, y: 70 },
+    coords: { lat: 28.6353, lng: -106.0889 },
+    activities: [
+      "Recorrido por el Centro Histórico a pie",
+      "Café en los portales de la plaza",
+      "Visita al Museo de Arte Sacro (cripta)",
+    ],
+    recommended: true,
+    bestTime: "dia",
+    insight: {
+      precioLocal: "Acceso libre · museo $20 MXN",
+      precioVisitante: "hasta $150 MXN con tour contratado en hotel",
+      comoActuar: [
+        "Entrar directamente sin intermediarios",
+        "Tomar café local en los portales, no en zonas turísticas",
+        "Caminar al Palacio de Gobierno (gratis, 4 cuadras)",
+      ],
+      seguridadDia: "Zona céntrica con vigilancia constante",
+      seguridadNoche: "Tranquila hasta 22:00, iluminada",
+      mejorMomento: "9:00–11:00 entre semana",
+      temporadaAlta: "Diciembre y Semana Santa",
+      temporadaBaja: "Lunes y martes por la mañana",
+      nota: "Patrones consistentes en visitas recientes",
+    },
+  },
+  {
+    id: "chih-creel",
+    city: "juarez",
+    name: "Creel · Pueblo Mágico",
+    category: "turistico",
+    categoryLabel: "Sierra Tarahumara",
+    budget: "medio",
+    safety: "segura",
+    description:
+      "Pueblo de montaña en la Sierra Tarahumara, puerta de entrada a las Barrancas del Cobre. Cultura rarámuri viva.",
+    image: hotelImg,
+    area: "Creel, Chihuahua",
+    position: { x: 35, y: 78 },
+    coords: { lat: 27.7510, lng: -107.6353 },
+    activities: [
+      "Lago de Arareko y Valle de los Hongos",
+      "Cuevas habitadas rarámuris",
+      "Ruta a Cusárare y su cascada",
+    ],
+    recommended: true,
+    bestTime: "dia",
+    insight: {
+      precioLocal: "Tour local $400–700 MXN por día",
+      precioVisitante: "hasta $1,800 MXN con paquete de hotel",
+      comoActuar: [
+        "Contratar guía rarámuri en la plaza, no en agencias externas",
+        "Comprar artesanía directo al artesano",
+        "Llevar efectivo (cajeros limitados)",
+      ],
+      seguridadDia: "Pueblo tranquilo, alta afluencia turística",
+      seguridadNoche: "Calmado, baja actividad después de 21:00",
+      mejorMomento: "Octubre a marzo (clima templado)",
+      temporadaAlta: "Diciembre (nieve) y Semana Santa",
+      temporadaBaja: "Mayo y septiembre entre semana",
+      nota: "Información verificada con operadores locales",
+    },
+  },
+  {
+    id: "chih-barrancas",
+    city: "juarez",
+    name: "Barrancas del Cobre",
+    category: "turistico",
+    categoryLabel: "Cañón natural · Chepe",
+    budget: "alto",
+    safety: "segura",
+    description:
+      "Sistema de cañones más extenso que el Gran Cañón. Tirolesa, teleférico y el tren Chepe Express.",
+    image: dunasImg,
+    area: "Divisadero, Chihuahua",
+    position: { x: 30, y: 82 },
+    coords: { lat: 27.5306, lng: -107.8222 },
+    activities: [
+      "Teleférico sobre el cañón",
+      "Tirolesa de 2.5 km (la más larga del mundo)",
+      "Tren Chepe Express por la sierra",
+      "Mirador de las tres barrancas",
+    ],
+    recommended: true,
+    exclusive: true,
+    bestTime: "dia",
+    insight: {
+      precioLocal: "Parque aventura $600–900 MXN combo",
+      precioVisitante: "hasta $2,500 MXN con paquete completo de hotel",
+      comoActuar: [
+        "Comprar boletos en taquilla del parque, no en línea con sobreprecio",
+        "Llegar antes de 10:00 para evitar fila del teleférico",
+        "Llevar chamarra (clima cambia rápido)",
+      ],
+      seguridadDia: "Parque controlado con personal capacitado",
+      seguridadNoche: "Cierra al atardecer, hospedarse en Posada Barrancas",
+      mejorMomento: "Marzo–mayo y septiembre–noviembre",
+      temporadaAlta: "Semana Santa, julio y diciembre",
+      temporadaBaja: "Enero y febrero entre semana",
+      nota: "Tarifas verificadas con el parque oficial",
+    },
+  },
+  {
+    id: "chih-basaseachi",
+    city: "juarez",
+    name: "Cascada de Basaseachi",
+    category: "turistico",
+    categoryLabel: "Cascada · 246 m",
+    budget: "bajo",
+    safety: "semi",
+    description:
+      "Segunda cascada de caída libre más alta de México. Senderos en parque nacional protegido.",
+    image: dunasImg,
+    area: "Parque Nacional Basaseachi",
+    position: { x: 25, y: 75 },
+    coords: { lat: 28.1956, lng: -108.2103 },
+    activities: [
+      "Sendero al mirador superior (1 hora)",
+      "Descenso al pozo de la cascada (3-4 horas)",
+      "Camping en zona habilitada",
+    ],
+    bestTime: "dia",
+    insight: {
+      precioLocal: "Acceso $40 MXN · guía $300–500 MXN",
+      precioVisitante: "hasta $1,000 MXN con tour cerrado",
+      comoActuar: [
+        "Tomar guía local en la entrada del parque",
+        "Llevar agua, no hay venta dentro del sendero",
+        "Calzado de montaña obligatorio para descenso",
+      ],
+      seguridadDia: "Sendero marcado, ir acompañado",
+      seguridadNoche: "No recomendado, sin servicios",
+      mejorMomento: "Julio–octubre (cascada con mayor caudal)",
+      temporadaAlta: "Verano y Semana Santa",
+      temporadaBaja: "Enero a marzo (caudal bajo)",
+      nota: "Condiciones del sendero según temporada de lluvias",
+    },
+  },
+  {
+    id: "chih-paquime",
+    city: "juarez",
+    name: "Zona Arqueológica de Paquimé",
+    category: "turistico",
+    categoryLabel: "Patrimonio UNESCO",
+    budget: "bajo",
+    safety: "segura",
+    description:
+      "Ciudad de adobe prehispánica, Patrimonio Mundial UNESCO. Museo de las Culturas del Norte adyacente.",
+    image: museumImg,
+    area: "Casas Grandes, Chihuahua",
+    position: { x: 45, y: 30 },
+    coords: { lat: 30.3709, lng: -107.9528 },
+    activities: [
+      "Recorrido a la zona arqueológica",
+      "Museo de las Culturas del Norte",
+      "Compra de cerámica Mata Ortiz cercana",
+    ],
+    recommended: true,
+    bestTime: "dia",
+    insight: {
+      precioLocal: "Entrada $90 MXN (INAH)",
+      precioVisitante: "hasta $400 MXN con guía contratado en hotel",
+      comoActuar: [
+        "Llegar temprano para evitar el calor (no hay sombra)",
+        "Contratar guía certificado INAH en taquilla",
+        "Visitar Mata Ortiz a 30 min para cerámica directa del artesano",
+      ],
+      seguridadDia: "Zona tranquila con vigilancia INAH",
+      seguridadNoche: "Cierra a las 17:00, hospedarse en Nuevo Casas Grandes",
+      mejorMomento: "8:00–10:30 antes del calor",
+      temporadaAlta: "Octubre a marzo",
+      temporadaBaja: "Junio a agosto (calor extremo)",
+      nota: "Tarifa oficial INAH verificada",
+    },
+  },
+
+  // ─────────────────────────────────────────────
   // Real de Catorce, San Luis Potosí
   // ─────────────────────────────────────────────
+
   {
     id: "rc1",
     city: "real",
@@ -484,6 +681,14 @@ export const planLabel: Record<Plan, string> = {
 export const cityCenter: Record<City, { lat: number; lng: number }> = {
   juarez: { lat: 31.6904, lng: -106.4245 },
   real: { lat: 23.6843, lng: -100.8856 },
+};
+
+/** Bounding box of the State of Chihuahua, Mexico [west, south, east, north] */
+export const chihuahuaBounds: [number, number, number, number] = [
+  -109.1, 25.5, -103.3, 32.0,
+];
+export const chihuahuaCenter: { lat: number; lng: number } = {
+  lat: 28.6, lng: -106.1,
 };
 
 /** Haversine distance in kilometers between two lat/lng points */
