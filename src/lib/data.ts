@@ -683,6 +683,14 @@ export const cityCenter: Record<City, { lat: number; lng: number }> = {
   real: { lat: 23.6843, lng: -100.8856 },
 };
 
+/** Bounding box of the State of Chihuahua, Mexico [west, south, east, north] */
+export const chihuahuaBounds: [number, number, number, number] = [
+  -109.1, 25.5, -103.3, 32.0,
+];
+export const chihuahuaCenter: { lat: number; lng: number } = {
+  lat: 28.6, lng: -106.1,
+};
+
 /** Haversine distance in kilometers between two lat/lng points */
 export function distanceKm(
   a: { lat: number; lng: number },
