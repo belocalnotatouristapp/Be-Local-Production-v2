@@ -47,6 +47,10 @@ export interface Place {
   coords?: { lat: number; lng: number };
   /** Local activities to do at the place */
   activities?: string[];
+  /** Additional real photos (gallery). First image is main hero fallback. */
+  photos?: string[];
+  /** Plan tiers that can see/visit this place. Defaults to all. */
+  plans?: Plan[];
   /** Recommended as a contextual experience near the user */
   recommended?: boolean;
   visited?: boolean;
