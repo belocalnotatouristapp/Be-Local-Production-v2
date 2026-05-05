@@ -1,6 +1,7 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { useState } from "react";
 import { ArrowLeft, Check, Heart, Share2, Crown, Shield, Clock, Wallet, Compass, CalendarRange } from "lucide-react";
-import { places, budgetLabel, safetyLabel, safetyColor } from "@/lib/data";
+import { places, safetyLabel, safetyColor, placePhotos } from "@/lib/data";
 import { useApp } from "@/lib/store";
 
 export const Route = createFileRoute("/place/$id")({
