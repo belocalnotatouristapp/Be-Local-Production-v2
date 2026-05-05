@@ -24,7 +24,7 @@ const MAPBOX_TOKEN = import.meta.env.VITE_MAPBOX_PUBLIC_TOKEN as string | undefi
 
 function MapScreen() {
   const navigate = useNavigate();
-  const { isNight, setNight, visited, plan } = useApp();
+  const { isNight, setNight, visited, plan, setPlan } = useApp();
   const [selected, setSelected] = useState<string | null>(null);
   const [userCoords, setUserCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [mapReady, setMapReady] = useState(false);
