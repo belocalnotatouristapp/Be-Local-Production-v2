@@ -668,7 +668,8 @@ export const placePhotos: Record<string, string[]> = {
     "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8e/Paquim%C3%A9.jpg/1200px-Paquim%C3%A9.jpg",
   ],
 };
-  { id: "z1", x: 35, y: 40, r: 22, level: "segura" as Safety, label: "Pronaf · zona segura" },
+
+export const safetyZones = [
   { id: "z2", x: 60, y: 30, r: 18, level: "segura" as Safety, label: "Campos Elíseos · zona segura" },
   { id: "z3", x: 28, y: 55, r: 16, level: "semi" as Safety, label: "Centro · variación de precios" },
   { id: "z4", x: 55, y: 62, r: 18, level: "semi" as Safety, label: "Av. Tecnológico · alta afluencia nocturna" },
