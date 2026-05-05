@@ -347,8 +347,30 @@ function MapScreen() {
           </button>
         </div>
 
+        {/* Plan selector */}
+        <div className="mt-3 flex items-center gap-1.5 pointer-events-auto glass rounded-full p-1">
+          {(["adventurer", "enjoy", "executive"] as Plan[]).map((p) => {
+            const Icon = p === "adventurer" ? Compass : p === "enjoy" ? Smile : Briefcase;
+            const active = plan === p;
+            return (
+              <button
+                key={p}
+                onClick={() => setPlan(p)}
+                className={`flex-1 flex items-center justify-center gap-1 px-2 py-1.5 rounded-full text-[11px] font-semibold transition-all ${
+                  active
+                    ? "btn-premium shadow-glow"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <Icon className="w-3 h-3" />
+                {planLabel[p]}
+              </button>
+            );
+          })}
+        </div>
+
         {/* Legend */}
-        <div className="mt-3 flex items-center gap-3 text-[10px] text-muted-foreground pointer-events-auto">
+        <div className="mt-2 flex items-center gap-3 text-[10px] text-muted-foreground pointer-events-auto">
           <Legend color="var(--accent)" label="Recomendado" icon="sparkle" />
           <Legend color="oklch(0.72 0.16 155)" label="Visitado" icon="check" />
           <Legend color="var(--accent)" label="Exclusivo" icon="crown" />
