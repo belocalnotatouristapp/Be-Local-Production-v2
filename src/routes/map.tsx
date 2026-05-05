@@ -119,15 +119,30 @@ function MapScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Toggle day/night style
+  // Toggle day/night style + re-apply tint when style reloads
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapReady) return;
-    map.setStyle(
-      isNight
-        ? "mapbox://styles/mapbox/dark-v11"
-        : "mapbox://styles/mapbox/navigation-night-v1",
-    );
+    const newStyle = isNight
+      ? "mapbox://styles/mapbox/dark-v11"
+      : "mapbox://styles/mapbox/light-v11";
+    map.setStyle(newStyle);
+    const onStyle = () => {
+      try {
+        if (map.getLayer("belocal-tint")) map.removeLayer("belocal-tint");
+        map.addLayer({
+          id: "belocal-tint",
+          type: "background",
+          paint: {
+            "background-color": isNight ? "#0b1226" : "#ff7a45",
+            "background-opacity": isNight ? 0.22 : 0.06,
+          },
+        });
+      } catch {
+        // ignore
+      }
+    };
+    map.once("style.load", onStyle);
   }, [isNight, mapReady]);
 
   // Render place markers
