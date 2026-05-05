@@ -47,6 +47,10 @@ export interface Place {
   coords?: { lat: number; lng: number };
   /** Local activities to do at the place */
   activities?: string[];
+  /** Additional real photos (gallery). First image is main hero fallback. */
+  photos?: string[];
+  /** Plan tiers that can see/visit this place. Defaults to all. */
+  plans?: Plan[];
   /** Recommended as a contextual experience near the user */
   recommended?: boolean;
   visited?: boolean;
@@ -633,6 +637,37 @@ export const places: Place[] = [
     },
   },
 ];
+
+/** Real photos (Wikimedia / Unsplash) for the headline destinations. */
+export const placePhotos: Record<string, string[]> = {
+  "jz-samalayuca": [
+    "https://images.unsplash.com/photo-1547234935-80c7145ec969?w=1200&q=70",
+    "https://images.unsplash.com/photo-1473580044384-7ba9967e16a0?w=1200&q=70",
+    "https://images.unsplash.com/photo-1509316785289-025f5b846b35?w=1200&q=70",
+  ],
+  "chih-catedral": [
+    "https://upload.wikimedia.org/wikipedia/commons/thumb/4/47/Catedral_de_Chihuahua_2.jpg/1200px-Catedral_de_Chihuahua_2.jpg",
+    "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5a/Plaza_de_Armas_Chihuahua.jpg/1200px-Plaza_de_Armas_Chihuahua.jpg",
+  ],
+  "chih-creel": [
+    "https://images.unsplash.com/photo-1518684079-3c830dcef090?w=1200&q=70",
+    "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9f/Lago_Arareko.jpg/1200px-Lago_Arareko.jpg",
+    "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=1200&q=70",
+  ],
+  "chih-barrancas": [
+    "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4f/Copper_Canyon_Mexico.jpg/1200px-Copper_Canyon_Mexico.jpg",
+    "https://images.unsplash.com/photo-1469474968028-56623f02e42e?w=1200&q=70",
+    "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=1200&q=70",
+  ],
+  "chih-basaseachi": [
+    "https://upload.wikimedia.org/wikipedia/commons/thumb/2/29/Cascada_de_Basaseachi.jpg/1200px-Cascada_de_Basaseachi.jpg",
+    "https://images.unsplash.com/photo-1432405972618-c60b0225b8f9?w=1200&q=70",
+  ],
+  "chih-paquime": [
+    "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2a/Paquime_2.jpg/1200px-Paquime_2.jpg",
+    "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8e/Paquim%C3%A9.jpg/1200px-Paquim%C3%A9.jpg",
+  ],
+};
 
 export const safetyZones = [
   { id: "z1", x: 35, y: 40, r: 22, level: "segura" as Safety, label: "Pronaf · zona segura" },

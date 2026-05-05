@@ -1,6 +1,7 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { useState } from "react";
 import { ArrowLeft, Check, Heart, Share2, Crown, Shield, Clock, Wallet, Compass, CalendarRange } from "lucide-react";
-import { places, budgetLabel, safetyLabel, safetyColor } from "@/lib/data";
+import { places, safetyLabel, safetyColor, placePhotos } from "@/lib/data";
 import { useApp } from "@/lib/store";
 
 export const Route = createFileRoute("/place/$id")({
@@ -17,16 +18,20 @@ function PlaceDetail() {
   const { id } = Route.useParams();
   const place = places.find((p) => p.id === id);
   const { visited, toggleVisited, modoLocal, setModoLocal } = useApp();
+  const [activePhoto, setActivePhoto] = useState(0);
 
   if (!place) throw notFound();
   const isVisited = visited.has(place.id);
   const ins = place.insight;
+  const gallery = [...(placePhotos[place.id] ?? []), place.image].filter(Boolean) as string[];
+  const photos = gallery.length > 0 ? gallery : [place.image];
+  const currentImg = photos[activePhoto] ?? place.image;
 
   return (
     <div className="relative h-full w-full overflow-y-auto no-scrollbar">
-      {/* Hero image */}
+      {/* Hero gallery */}
       <div className="relative h-[55%] w-full">
-        <img src={place.image} alt={place.name} className="w-full h-full object-cover" />
+        <img src={currentImg} alt={place.name} className="w-full h-full object-cover transition-opacity duration-300" />
         <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-background" />
 
         {/* Top actions */}
@@ -50,12 +55,47 @@ function PlaceDetail() {
           </div>
         )}
 
+        {/* Photo dots */}
+        {photos.length > 1 && (
+          <div className="absolute bottom-14 left-0 right-0 flex justify-center gap-1.5">
+            {photos.map((_, i) => (
+              <button
+                key={i}
+                onClick={() => setActivePhoto(i)}
+                aria-label={`Foto ${i + 1}`}
+                className={`h-1.5 rounded-full transition-all ${
+                  i === activePhoto ? "w-6 bg-primary" : "w-1.5 bg-white/50"
+                }`}
+              />
+            ))}
+          </div>
+        )}
+
         {isVisited && (
           <div className="absolute bottom-6 right-5 px-3 py-1.5 rounded-full bg-[oklch(0.72_0.16_155)] text-white text-xs font-bold flex items-center gap-1.5 shadow-lg">
             <Check className="w-3.5 h-3.5" strokeWidth={3} /> Visitado
           </div>
         )}
       </div>
+
+      {/* Thumbnail strip */}
+      {photos.length > 1 && (
+        <div className="px-5 -mt-4 relative z-10">
+          <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+            {photos.map((src, i) => (
+              <button
+                key={i}
+                onClick={() => setActivePhoto(i)}
+                className={`shrink-0 w-16 h-16 rounded-xl overflow-hidden border-2 transition-all ${
+                  i === activePhoto ? "border-primary shadow-glow" : "border-white/10 opacity-70"
+                }`}
+              >
+                <img src={src} alt="" className="w-full h-full object-cover" />
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Content */}
       <div className="relative -mt-8 bg-background rounded-t-3xl px-6 pt-6 pb-32">

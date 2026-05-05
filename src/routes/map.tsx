@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState, useRef, useEffect } from "react";
 import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
-import { Search, SlidersHorizontal, Sun, Moon, Check, Crown, MapPin, Plus, Minus, Locate, Sparkles } from "lucide-react";
+import { Search, SlidersHorizontal, Sun, Moon, Check, Crown, MapPin, Plus, Minus, Locate, Sparkles, Compass, Smile, Briefcase } from "lucide-react";
 import {
   places,
   planLabel,
@@ -10,6 +10,7 @@ import {
   distanceKm,
   chihuahuaBounds,
   chihuahuaCenter,
+  type Plan,
 } from "@/lib/data";
 import { useApp } from "@/lib/store";
 import { UserAvatar } from "@/components/UserAvatar";
@@ -23,7 +24,7 @@ const MAPBOX_TOKEN = import.meta.env.VITE_MAPBOX_PUBLIC_TOKEN as string | undefi
 
 function MapScreen() {
   const navigate = useNavigate();
-  const { isNight, setNight, visited, plan } = useApp();
+  const { isNight, setNight, visited, plan, setPlan } = useApp();
   const [selected, setSelected] = useState<string | null>(null);
   const [userCoords, setUserCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [mapReady, setMapReady] = useState(false);
@@ -38,7 +39,7 @@ function MapScreen() {
   const nearJuarez = !userCoords || distanceKm(userCoords, cityCenter.juarez) < 80;
 
   const visiblePlaces = places
-    .filter((p) => (plan === "adventurer" ? !p.exclusive : true))
+    .filter((p) => (p.plans ? p.plans.includes(plan) : (plan === "adventurer" ? !p.exclusive : true)))
     .filter((p) => !!p.coords)
     .map((p) => ({
       ...p,
@@ -66,7 +67,7 @@ function MapScreen() {
       container: mapContainerRef.current,
       style: isNight
         ? "mapbox://styles/mapbox/dark-v11"
-        : "mapbox://styles/mapbox/navigation-night-v1",
+        : "mapbox://styles/mapbox/light-v11",
       center: [chihuahuaCenter.lng, chihuahuaCenter.lat],
       zoom: 5.2,
       minZoom: 4.5,
@@ -89,14 +90,14 @@ function MapScreen() {
         { padding: { top: 160, bottom: 200, left: 30, right: 30 }, duration: 0 },
       );
 
-      // Subtle Be Local tint overlay (warm orange wash)
+      // Be Local brand tint — warm at day, cool deep at night
       try {
         map.addLayer({
           id: "belocal-tint",
           type: "background",
           paint: {
-            "background-color": "#ff7a45",
-            "background-opacity": 0.04,
+            "background-color": isNight ? "#0b1226" : "#ff7a45",
+            "background-opacity": isNight ? 0.22 : 0.06,
           },
         });
       } catch {
@@ -119,15 +120,30 @@ function MapScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Toggle day/night style
+  // Toggle day/night style + re-apply tint when style reloads
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapReady) return;
-    map.setStyle(
-      isNight
-        ? "mapbox://styles/mapbox/dark-v11"
-        : "mapbox://styles/mapbox/navigation-night-v1",
-    );
+    const newStyle = isNight
+      ? "mapbox://styles/mapbox/dark-v11"
+      : "mapbox://styles/mapbox/light-v11";
+    map.setStyle(newStyle);
+    const onStyle = () => {
+      try {
+        if (map.getLayer("belocal-tint")) map.removeLayer("belocal-tint");
+        map.addLayer({
+          id: "belocal-tint",
+          type: "background",
+          paint: {
+            "background-color": isNight ? "#0b1226" : "#ff7a45",
+            "background-opacity": isNight ? 0.22 : 0.06,
+          },
+        });
+      } catch {
+        // ignore
+      }
+    };
+    map.once("style.load", onStyle);
   }, [isNight, mapReady]);
 
   // Render place markers
@@ -331,8 +347,30 @@ function MapScreen() {
           </button>
         </div>
 
+        {/* Plan selector */}
+        <div className="mt-3 flex items-center gap-1.5 pointer-events-auto glass rounded-full p-1">
+          {(["adventurer", "enjoy", "executive"] as Plan[]).map((p) => {
+            const Icon = p === "adventurer" ? Compass : p === "enjoy" ? Smile : Briefcase;
+            const active = plan === p;
+            return (
+              <button
+                key={p}
+                onClick={() => setPlan(p)}
+                className={`flex-1 flex items-center justify-center gap-1 px-2 py-1.5 rounded-full text-[11px] font-semibold transition-all ${
+                  active
+                    ? "btn-premium shadow-glow"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <Icon className="w-3 h-3" />
+                {planLabel[p]}
+              </button>
+            );
+          })}
+        </div>
+
         {/* Legend */}
-        <div className="mt-3 flex items-center gap-3 text-[10px] text-muted-foreground pointer-events-auto">
+        <div className="mt-2 flex items-center gap-3 text-[10px] text-muted-foreground pointer-events-auto">
           <Legend color="var(--accent)" label="Recomendado" icon="sparkle" />
           <Legend color="oklch(0.72 0.16 155)" label="Visitado" icon="check" />
           <Legend color="var(--accent)" label="Exclusivo" icon="crown" />
