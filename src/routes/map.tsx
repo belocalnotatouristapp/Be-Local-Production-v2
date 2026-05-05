@@ -66,7 +66,7 @@ function MapScreen() {
       container: mapContainerRef.current,
       style: isNight
         ? "mapbox://styles/mapbox/dark-v11"
-        : "mapbox://styles/mapbox/navigation-night-v1",
+        : "mapbox://styles/mapbox/light-v11",
       center: [chihuahuaCenter.lng, chihuahuaCenter.lat],
       zoom: 5.2,
       minZoom: 4.5,
