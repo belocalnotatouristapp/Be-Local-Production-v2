@@ -39,7 +39,7 @@ function MapScreen() {
   const nearJuarez = !userCoords || distanceKm(userCoords, cityCenter.juarez) < 80;
 
   const visiblePlaces = places
-    .filter((p) => (plan === "adventurer" ? !p.exclusive : true))
+    .filter((p) => (p.plans ? p.plans.includes(plan) : (plan === "adventurer" ? !p.exclusive : true)))
     .filter((p) => !!p.coords)
     .map((p) => ({
       ...p,
