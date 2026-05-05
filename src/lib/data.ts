@@ -670,6 +670,7 @@ export const placePhotos: Record<string, string[]> = {
 };
 
 export const safetyZones = [
+  { id: "z1", x: 35, y: 40, r: 22, level: "segura" as Safety, label: "Pronaf · zona segura" },
   { id: "z2", x: 60, y: 30, r: 18, level: "segura" as Safety, label: "Campos Elíseos · zona segura" },
   { id: "z3", x: 28, y: 55, r: 16, level: "semi" as Safety, label: "Centro · variación de precios" },
   { id: "z4", x: 55, y: 62, r: 18, level: "semi" as Safety, label: "Av. Tecnológico · alta afluencia nocturna" },
