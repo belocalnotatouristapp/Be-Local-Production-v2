@@ -282,100 +282,107 @@ function MapScreen() {
         }}
       />
 
-      {/* Zoom controls */}
-      <div className="absolute right-4 bottom-44 z-30 flex flex-col gap-2">
+      {/* Zoom & locate controls */}
+      <div className="absolute right-4 top-1/2 -translate-y-1/2 z-30 flex flex-col gap-2">
         <button
           onClick={zoomIn}
-          className="w-11 h-11 rounded-full glass flex items-center justify-center active:scale-90 transition-transform"
+          className="w-11 h-11 rounded-full glass-strong flex items-center justify-center active:scale-90 transition-transform shadow-floating"
           aria-label="Acercar"
         >
           <Plus className="w-5 h-5" />
         </button>
         <button
           onClick={zoomOut}
-          className="w-11 h-11 rounded-full glass flex items-center justify-center active:scale-90 transition-transform"
+          className="w-11 h-11 rounded-full glass-strong flex items-center justify-center active:scale-90 transition-transform shadow-floating"
           aria-label="Alejar"
         >
           <Minus className="w-5 h-5" />
         </button>
         <button
           onClick={locateMe}
-          className="w-11 h-11 rounded-full glass flex items-center justify-center active:scale-90 transition-transform"
+          className="w-11 h-11 rounded-full glass-strong flex items-center justify-center active:scale-90 transition-transform shadow-floating"
           aria-label="Mi ubicación"
         >
           <Locate className="w-4 h-4 text-primary" />
         </button>
         <button
           onClick={resetView}
-          className="w-11 h-11 rounded-full glass flex items-center justify-center active:scale-90 transition-transform"
+          className="w-11 h-11 rounded-full glass-strong flex items-center justify-center active:scale-90 transition-transform shadow-floating"
           aria-label="Ver todo Chihuahua"
         >
           <span className="text-[9px] font-bold tracking-wider">CHIH</span>
         </button>
       </div>
 
-      {/* Top bar */}
-      <div className="absolute top-0 left-0 right-0 z-30 px-5 pt-12 pb-4 pointer-events-none">
-        <div className="flex items-center gap-3 pointer-events-auto">
-          <Link to="/profile">
-            <UserAvatar size={42} ring />
-          </Link>
-          <div className="flex-1 glass rounded-full px-4 py-2.5 flex items-center gap-2">
-            <Search className="w-4 h-4 text-muted-foreground" />
-            <input
-              placeholder="Busca un lugar en Chihuahua…"
-              className="flex-1 bg-transparent text-sm focus:outline-none"
-            />
-            <Link to="/explore" className="w-7 h-7 rounded-full bg-primary flex items-center justify-center">
-              <SlidersHorizontal className="w-3.5 h-3.5 text-primary-foreground" />
+      {/* Top bar — constrained width so it doesn't overlap right-side controls on desktop */}
+      <div className="absolute top-0 left-0 right-0 z-30 px-4 pt-[max(env(safe-area-inset-top),2.5rem)] pb-3 pointer-events-none">
+        <div className="mx-auto w-full max-w-[460px] space-y-2.5">
+          <div className="flex items-center gap-2.5 pointer-events-auto">
+            <Link to="/profile">
+              <UserAvatar size={40} ring />
             </Link>
+            <div className="flex-1 glass-strong rounded-full px-4 py-2.5 flex items-center gap-2 shadow-floating">
+              <Search className="w-4 h-4 text-muted-foreground" />
+              <input
+                placeholder="Busca en Chihuahua…"
+                className="flex-1 bg-transparent text-sm focus:outline-none min-w-0"
+              />
+              <Link to="/explore" className="w-7 h-7 rounded-full bg-primary flex items-center justify-center shrink-0">
+                <SlidersHorizontal className="w-3.5 h-3.5 text-primary-foreground" />
+              </Link>
+            </div>
+            <button
+              onClick={() => setNight(!isNight)}
+              className="w-10 h-10 rounded-full glass-strong flex items-center justify-center active:scale-95 transition-transform shadow-floating shrink-0"
+              aria-label="Día / Noche"
+            >
+              {isNight ? <Moon className="w-4 h-4 text-accent" /> : <Sun className="w-4 h-4 text-accent" />}
+            </button>
           </div>
-        </div>
 
-        <div className="flex items-center justify-between mt-3 pointer-events-auto">
-          <div className="glass rounded-full px-3 py-1.5 flex items-center gap-1.5">
-            <MapPin className="w-3 h-3 text-primary" />
-            <span className="text-[11px] font-medium">Estado de Chihuahua</span>
-            <span className="text-[10px] text-muted-foreground">· {planLabel[plan]}</span>
+          {/* Plan selector — compact pill */}
+          <div className="flex items-center gap-1 pointer-events-auto glass-strong rounded-full p-1 shadow-floating">
+            {(["adventurer", "enjoy", "executive"] as Plan[]).map((p) => {
+              const Icon = p === "adventurer" ? Compass : p === "enjoy" ? Smile : Briefcase;
+              const active = plan === p;
+              return (
+                <button
+                  key={p}
+                  onClick={() => setPlan(p)}
+                  className={`flex-1 flex items-center justify-center gap-1 px-2 py-1.5 rounded-full text-[11px] font-semibold transition-all ${
+                    active
+                      ? "btn-premium shadow-glow"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  <Icon className="w-3 h-3" />
+                  {planLabel[p]}
+                </button>
+              );
+            })}
           </div>
-          <button
-            onClick={() => setNight(!isNight)}
-            className="glass rounded-full px-3 py-1.5 flex items-center gap-1.5 active:scale-95 transition-transform"
-          >
-            {isNight ? <Moon className="w-3.5 h-3.5 text-accent" /> : <Sun className="w-3.5 h-3.5 text-accent" />}
-            <span className="text-[11px] font-medium">{isNight ? "Noche" : "Día"}</span>
-          </button>
-        </div>
 
-        {/* Plan selector */}
-        <div className="mt-3 flex items-center gap-1.5 pointer-events-auto glass rounded-full p-1">
-          {(["adventurer", "enjoy", "executive"] as Plan[]).map((p) => {
-            const Icon = p === "adventurer" ? Compass : p === "enjoy" ? Smile : Briefcase;
-            const active = plan === p;
-            return (
-              <button
-                key={p}
-                onClick={() => setPlan(p)}
-                className={`flex-1 flex items-center justify-center gap-1 px-2 py-1.5 rounded-full text-[11px] font-semibold transition-all ${
-                  active
-                    ? "btn-premium shadow-glow"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                <Icon className="w-3 h-3" />
-                {planLabel[p]}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Legend */}
-        <div className="mt-2 flex items-center gap-3 text-[10px] text-muted-foreground pointer-events-auto">
-          <Legend color="var(--accent)" label="Recomendado" icon="sparkle" />
-          <Legend color="oklch(0.72 0.16 155)" label="Visitado" icon="check" />
-          <Legend color="var(--accent)" label="Exclusivo" icon="crown" />
+          {/* Status chip */}
+          <div className="flex items-center pointer-events-auto">
+            <div className="glass rounded-full px-3 py-1 flex items-center gap-1.5">
+              <MapPin className="w-3 h-3 text-primary" />
+              <span className="text-[11px] font-medium">Estado de Chihuahua</span>
+              <span className="text-[10px] text-muted-foreground">· {planLabel[plan]}</span>
+            </div>
+          </div>
         </div>
       </div>
+
+      {/* Legend — bottom-left, compact, above bottom nav */}
+      {!selectedPlace && (
+        <div className="absolute left-4 bottom-28 z-20 pointer-events-auto">
+          <div className="glass-strong rounded-full px-3 py-1.5 flex items-center gap-3 shadow-floating">
+            <Legend color="var(--accent)" label="Recom." icon="sparkle" />
+            <Legend color="oklch(0.72 0.16 155)" label="Visitado" icon="check" />
+            <Legend color="var(--accent)" label="Exclusivo" icon="crown" />
+          </div>
+        </div>
+      )}
 
       {/* Selected place card */}
       {selectedPlace && (
