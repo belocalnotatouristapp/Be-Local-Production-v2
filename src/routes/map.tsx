@@ -109,7 +109,19 @@ function MapScreen() {
 
     mapRef.current = map;
 
+    // Ensure map fills container even after late layout / dvh changes
+    const ro = new ResizeObserver(() => map.resize());
+    ro.observe(mapContainerRef.current);
+    const onWinResize = () => map.resize();
+    window.addEventListener("resize", onWinResize);
+    window.addEventListener("orientationchange", onWinResize);
+    // Multiple resize attempts to catch mobile browser chrome settling
+    [50, 200, 500, 1000].forEach((t) => setTimeout(() => map.resize(), t));
+
     return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", onWinResize);
+      window.removeEventListener("orientationchange", onWinResize);
       markersRef.current.forEach((m) => m.remove());
       markersRef.current = [];
       userMarkerRef.current?.remove();
