@@ -65,24 +65,42 @@ function MapScreen() {
     if (!mapContainerRef.current || mapRef.current || !MAPBOX_TOKEN) return;
     mapboxgl.accessToken = MAPBOX_TOKEN;
 
-    const map = new mapboxgl.Map({
-      container: mapContainerRef.current,
-      style: isNight
-        ? "mapbox://styles/mapbox/dark-v11"
-        : "mapbox://styles/mapbox/light-v11",
-      center: [chihuahuaCenter.lng, chihuahuaCenter.lat],
-      zoom: 5.2,
-      minZoom: 4.5,
-      maxZoom: 16,
-      maxBounds: [
-        [chihuahuaBounds[0] - 1.5, chihuahuaBounds[1] - 1.5],
-        [chihuahuaBounds[2] + 1.5, chihuahuaBounds[3] + 1.5],
-      ],
-      attributionControl: false,
-      logoPosition: "bottom-left",
-    });
+    let map: mapboxgl.Map;
+    try {
+      map = new mapboxgl.Map({
+        container: mapContainerRef.current,
+        style: isNight
+          ? "mapbox://styles/mapbox/dark-v11"
+          : "mapbox://styles/mapbox/light-v11",
+        center: [chihuahuaCenter.lng, chihuahuaCenter.lat],
+        zoom: 5.2,
+        minZoom: 4.5,
+        maxZoom: 16,
+        maxBounds: [
+          [chihuahuaBounds[0] - 1.5, chihuahuaBounds[1] - 1.5],
+          [chihuahuaBounds[2] + 1.5, chihuahuaBounds[3] + 1.5],
+        ],
+        attributionControl: false,
+        logoPosition: "bottom-left",
+      });
+    } catch (err) {
+      setMapError(err instanceof Error ? err.message : "No se pudo iniciar el mapa");
+      return;
+    }
+
+    // Slow-load watchdog: surface a hint if map doesn't load in 8s
+    const slowTimer = setTimeout(() => {
+      if (!mapRef.current || !mapReady) setSlowLoad(true);
+    }, 8000);
+    // Hard timeout: 20s without load = error
+    const errorTimer = setTimeout(() => {
+      if (!mapReady) setMapError("El mapa tardó demasiado en responder. Revisa tu conexión.");
+    }, 20000);
 
     map.on("load", () => {
+      clearTimeout(slowTimer);
+      clearTimeout(errorTimer);
+      setSlowLoad(false);
       // Fit to entire state on first load
       map.fitBounds(
         [
@@ -109,6 +127,12 @@ function MapScreen() {
       setMapReady(true);
     });
 
+    map.on("error", (e) => {
+      const msg = (e?.error as Error)?.message || "Error al cargar el mapa";
+      // Ignore transient tile errors after ready
+      if (!mapReady) setMapError(msg);
+    });
+
     mapRef.current = map;
 
     // Ensure map fills container even after late layout / dvh changes
@@ -121,6 +145,8 @@ function MapScreen() {
     [50, 200, 500, 1000].forEach((t) => setTimeout(() => map.resize(), t));
 
     return () => {
+      clearTimeout(slowTimer);
+      clearTimeout(errorTimer);
       ro.disconnect();
       window.removeEventListener("resize", onWinResize);
       window.removeEventListener("orientationchange", onWinResize);
