@@ -1,4 +1,4 @@
-import { Outlet, Link, createRootRoute, HeadContent, Scripts } from "@tanstack/react-router";
+import { Outlet, Link, createRootRoute, HeadContent, Scripts, useLocation } from "@tanstack/react-router";
 import appCss from "../styles.css?url";
 
 function NotFoundComponent() {
@@ -33,15 +33,21 @@ export const Route = createRootRoute({
     links: [{ rel: "stylesheet", href: appCss }],
   }),
   shellComponent: RootShell,
-  component: () => (
+  component: AppLayout,
+  notFoundComponent: NotFoundComponent,
+});
+
+function AppLayout() {
+  const loc = useLocation();
+  const fullBleed = loc.pathname === "/map";
+  return (
     <div className="min-h-dvh bg-gradient-to-br from-[oklch(0.10_0.01_260)] to-[oklch(0.16_0.015_260)] flex items-center justify-center">
-      <div className="phone-frame">
+      <div className={fullBleed ? "w-full h-dvh" : "phone-frame"}>
         <Outlet />
       </div>
     </div>
-  ),
-  notFoundComponent: NotFoundComponent,
-});
+  );
+}
 
 function RootShell({ children }: { children: React.ReactNode }) {
   return (
