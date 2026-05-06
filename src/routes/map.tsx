@@ -303,12 +303,82 @@ function MapScreen() {
       <div ref={mapContainerRef} className="absolute inset-0" />
 
       {!MAPBOX_TOKEN && (
-        <div className="absolute inset-0 flex items-center justify-center p-6 z-10 bg-background/90">
+        <div className="absolute inset-0 flex items-center justify-center p-6 z-40 bg-background/90">
           <div className="glass rounded-2xl p-5 text-sm text-center max-w-xs">
             <p className="font-semibold mb-1">Mapa real no configurado</p>
             <p className="text-muted-foreground text-xs">
               Falta la variable <code>VITE_MAPBOX_PUBLIC_TOKEN</code>. Agrégala para activar el mapa de Chihuahua.
             </p>
+          </div>
+        </div>
+      )}
+
+      {/* Loading skeleton — shown until map.load fires */}
+      {MAPBOX_TOKEN && !mapReady && !mapError && (
+        <div className="absolute inset-0 z-20 pointer-events-none animate-fade-in">
+          <div
+            className="absolute inset-0"
+            style={{ background: "var(--gradient-map)" }}
+          />
+          {/* Animated shimmer grid to suggest a map */}
+          <div
+            className="absolute inset-0 opacity-30"
+            style={{
+              backgroundImage:
+                "linear-gradient(oklch(1 0 0 / 0.06) 1px, transparent 1px), linear-gradient(90deg, oklch(1 0 0 / 0.06) 1px, transparent 1px)",
+              backgroundSize: "48px 48px",
+            }}
+          />
+          <div
+            className="absolute inset-0"
+            style={{
+              background:
+                "linear-gradient(110deg, transparent 30%, oklch(1 0 0 / 0.06) 50%, transparent 70%)",
+              backgroundSize: "200% 100%",
+              animation: "shimmer 2s linear infinite",
+            }}
+          />
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
+            <div className="w-12 h-12 rounded-full glass-strong flex items-center justify-center shadow-floating">
+              <MapPin className="w-5 h-5 text-primary animate-pulse" />
+            </div>
+            <p className="text-xs font-medium text-muted-foreground">
+              {slowLoad ? "Tardando más de lo normal…" : "Cargando mapa de Chihuahua…"}
+            </p>
+            {slowLoad && (
+              <p className="text-[10px] text-muted-foreground/70 max-w-[220px] text-center">
+                Verifica tu conexión a internet. Seguimos intentando.
+              </p>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Error state */}
+      {mapError && (
+        <div className="absolute inset-0 z-40 flex items-center justify-center p-6 bg-background/85 animate-fade-in pointer-events-auto">
+          <div className="glass-strong rounded-3xl p-6 text-center max-w-xs shadow-floating">
+            <div className="w-12 h-12 rounded-full bg-destructive/15 mx-auto mb-3 flex items-center justify-center">
+              <MapPin className="w-6 h-6 text-destructive" />
+            </div>
+            <p className="font-semibold mb-1">No se pudo cargar el mapa</p>
+            <p className="text-muted-foreground text-xs mb-4">{mapError}</p>
+            <button
+              onClick={() => {
+                setMapError(null);
+                setMapReady(false);
+                setSlowLoad(false);
+                if (mapRef.current) {
+                  mapRef.current.remove();
+                  mapRef.current = null;
+                }
+                // Force re-init by toggling a key would be cleaner; trigger reload
+                window.location.reload();
+              }}
+              className="btn-premium rounded-full px-5 py-2 text-xs font-semibold"
+            >
+              Reintentar
+            </button>
           </div>
         </div>
       )}
