@@ -40,9 +40,16 @@ export const Route = createRootRoute({
 function AppLayout() {
   const loc = useLocation();
   const fullBleed = loc.pathname === "/map";
+  if (fullBleed) {
+    return (
+      <div className="fixed inset-0 w-screen h-[100dvh] overflow-hidden bg-background">
+        <Outlet />
+      </div>
+    );
+  }
   return (
     <div className="min-h-dvh bg-gradient-to-br from-[oklch(0.10_0.01_260)] to-[oklch(0.16_0.015_260)] flex items-center justify-center">
-      <div className={fullBleed ? "w-full h-dvh" : "phone-frame"}>
+      <div className="phone-frame">
         <Outlet />
       </div>
     </div>
