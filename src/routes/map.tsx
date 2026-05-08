@@ -537,9 +537,10 @@ function MapScreen() {
         <button
           onClick={resetView}
           className="w-11 h-11 rounded-full glass-strong flex items-center justify-center active:scale-90 transition-transform shadow-floating"
-          aria-label="Ver todo Chihuahua"
+          aria-label={`Centrar en ${city.name}`}
+          style={{ ["--belocal-glow" as string]: palette.glow } as React.CSSProperties}
         >
-          <span className="text-[9px] font-bold tracking-wider">CHIH</span>
+          <span className="text-base">{city.emoji}</span>
         </button>
       </div>
 
