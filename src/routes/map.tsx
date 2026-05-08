@@ -15,6 +15,7 @@ import {
 import { useApp } from "@/lib/store";
 import { UserAvatar } from "@/components/UserAvatar";
 import { BottomNav } from "@/components/BottomNav";
+import { logMapEvent } from "@/lib/mapTelemetry";
 
 export const Route = createFileRoute("/map")({
   component: MapScreen,
@@ -51,10 +52,17 @@ function MapScreen() {
 
   // Geolocation watcher
   useEffect(() => {
-    if (typeof navigator === "undefined" || !navigator.geolocation) return;
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      logMapEvent("geo:unavailable");
+      return;
+    }
+    logMapEvent("geo:watch_start");
     const id = navigator.geolocation.watchPosition(
-      (pos) => setUserCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
-      () => {},
+      (pos) => {
+        setUserCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+        logMapEvent("geo:position", { acc: Math.round(pos.coords.accuracy) });
+      },
+      (err) => logMapEvent("geo:error", { code: err.code, message: err.message }),
       { enableHighAccuracy: false, maximumAge: 60_000, timeout: 10_000 },
     );
     return () => navigator.geolocation.clearWatch(id);
@@ -62,8 +70,18 @@ function MapScreen() {
 
   // Initialize Mapbox map
   useEffect(() => {
-    if (!mapContainerRef.current || mapRef.current || !MAPBOX_TOKEN) return;
+    if (!mapContainerRef.current || mapRef.current || !MAPBOX_TOKEN) {
+      if (!MAPBOX_TOKEN) logMapEvent("map:no_token");
+      return;
+    }
     mapboxgl.accessToken = MAPBOX_TOKEN;
+    const initStart = performance.now();
+    logMapEvent("map:init", {
+      isNight,
+      plan,
+      online: typeof navigator !== "undefined" ? navigator.onLine : null,
+      ua: typeof navigator !== "undefined" ? navigator.userAgent : null,
+    });
 
     let map: mapboxgl.Map;
     try {
@@ -84,23 +102,41 @@ function MapScreen() {
         logoPosition: "bottom-left",
       });
     } catch (err) {
-      setMapError(err instanceof Error ? err.message : "No se pudo iniciar el mapa");
+      const message = err instanceof Error ? err.message : "No se pudo iniciar el mapa";
+      logMapEvent("map:init_error", { message, elapsed: performance.now() - initStart });
+      setMapError(message);
       return;
     }
 
     // Slow-load watchdog: surface a hint if map doesn't load in 8s
     const slowTimer = setTimeout(() => {
-      if (!mapRef.current || !mapReady) setSlowLoad(true);
+      if (!mapRef.current || !mapReady) {
+        logMapEvent("map:slow", { elapsed: performance.now() - initStart });
+        setSlowLoad(true);
+      }
     }, 8000);
     // Hard timeout: 20s without load = error
     const errorTimer = setTimeout(() => {
-      if (!mapReady) setMapError("El mapa tardó demasiado en responder. Revisa tu conexión.");
+      if (!mapReady) {
+        logMapEvent("map:timeout", {
+          elapsed: performance.now() - initStart,
+          online: navigator.onLine,
+        });
+        setMapError("El mapa tardó demasiado en responder. Revisa tu conexión.");
+      }
     }, 20000);
+
+    map.on("styledata", () => logMapEvent("map:styledata", { elapsed: performance.now() - initStart }));
+    map.on("sourcedataloading", () => {
+      // Only log first source loading to avoid spam
+    });
 
     map.on("load", () => {
       clearTimeout(slowTimer);
       clearTimeout(errorTimer);
       setSlowLoad(false);
+      const loadMs = performance.now() - initStart;
+      logMapEvent("map:load", { loadMs: Math.round(loadMs) });
       // Fit to entire state on first load
       map.fitBounds(
         [
@@ -120,15 +156,25 @@ function MapScreen() {
             "background-opacity": isNight ? 0.22 : 0.06,
           },
         });
-      } catch {
-        // ignore if style not ready
+      } catch (err) {
+        logMapEvent("map:tint_error", {
+          message: err instanceof Error ? err.message : String(err),
+        });
       }
 
       setMapReady(true);
     });
 
     map.on("error", (e) => {
-      const msg = (e?.error as Error)?.message || "Error al cargar el mapa";
+      const errObj = e?.error as (Error & { status?: number; url?: string }) | undefined;
+      const msg = errObj?.message || "Error al cargar el mapa";
+      logMapEvent("map:error", {
+        message: msg,
+        status: errObj?.status,
+        url: errObj?.url,
+        afterReady: mapReady,
+        elapsed: performance.now() - initStart,
+      });
       // Ignore transient tile errors after ready
       if (!mapReady) setMapError(msg);
     });
@@ -156,6 +202,7 @@ function MapScreen() {
       userMarkerRef.current = null;
       map.remove();
       mapRef.current = null;
+      logMapEvent("map:dispose");
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -246,6 +293,7 @@ function MapScreen() {
       `;
       el.addEventListener("click", (ev) => {
         ev.stopPropagation();
+        logMapEvent("user:marker_click", { id: p.id, name: p.name });
         setSelected(p.id);
         map.flyTo({ center: [p.coords!.lng, p.coords!.lat], zoom: Math.max(map.getZoom(), 9), speed: 1.2 });
       });
@@ -278,9 +326,16 @@ function MapScreen() {
       .addTo(map);
   }, [userCoords, mapReady]);
 
-  const zoomIn = () => mapRef.current?.zoomIn();
-  const zoomOut = () => mapRef.current?.zoomOut();
+  const zoomIn = () => {
+    logMapEvent("user:zoom_in");
+    mapRef.current?.zoomIn();
+  };
+  const zoomOut = () => {
+    logMapEvent("user:zoom_out");
+    mapRef.current?.zoomOut();
+  };
   const resetView = () => {
+    logMapEvent("user:reset_view");
     mapRef.current?.fitBounds(
       [
         [chihuahuaBounds[0], chihuahuaBounds[1]],
@@ -290,6 +345,7 @@ function MapScreen() {
     );
   };
   const locateMe = () => {
+    logMapEvent("user:locate_me", { hasCoords: !!userCoords });
     if (userCoords) {
       mapRef.current?.flyTo({ center: [userCoords.lng, userCoords.lat], zoom: 12, speed: 1.4 });
     } else {
@@ -365,6 +421,7 @@ function MapScreen() {
             <p className="text-muted-foreground text-xs mb-4">{mapError}</p>
             <button
               onClick={() => {
+                logMapEvent("user:retry", { previousError: mapError });
                 setMapError(null);
                 setMapReady(false);
                 setSlowLoad(false);
