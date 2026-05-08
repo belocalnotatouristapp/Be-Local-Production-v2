@@ -63,8 +63,18 @@ function MapScreen() {
 
   // Initialize Mapbox map
   useEffect(() => {
-    if (!mapContainerRef.current || mapRef.current || !MAPBOX_TOKEN) return;
+    if (!mapContainerRef.current || mapRef.current || !MAPBOX_TOKEN) {
+      if (!MAPBOX_TOKEN) logMapEvent("map:no_token");
+      return;
+    }
     mapboxgl.accessToken = MAPBOX_TOKEN;
+    const initStart = performance.now();
+    logMapEvent("map:init", {
+      isNight,
+      plan,
+      online: typeof navigator !== "undefined" ? navigator.onLine : null,
+      ua: typeof navigator !== "undefined" ? navigator.userAgent : null,
+    });
 
     let map: mapboxgl.Map;
     try {
@@ -85,23 +95,41 @@ function MapScreen() {
         logoPosition: "bottom-left",
       });
     } catch (err) {
-      setMapError(err instanceof Error ? err.message : "No se pudo iniciar el mapa");
+      const message = err instanceof Error ? err.message : "No se pudo iniciar el mapa";
+      logMapEvent("map:init_error", { message, elapsed: performance.now() - initStart });
+      setMapError(message);
       return;
     }
 
     // Slow-load watchdog: surface a hint if map doesn't load in 8s
     const slowTimer = setTimeout(() => {
-      if (!mapRef.current || !mapReady) setSlowLoad(true);
+      if (!mapRef.current || !mapReady) {
+        logMapEvent("map:slow", { elapsed: performance.now() - initStart });
+        setSlowLoad(true);
+      }
     }, 8000);
     // Hard timeout: 20s without load = error
     const errorTimer = setTimeout(() => {
-      if (!mapReady) setMapError("El mapa tardó demasiado en responder. Revisa tu conexión.");
+      if (!mapReady) {
+        logMapEvent("map:timeout", {
+          elapsed: performance.now() - initStart,
+          online: navigator.onLine,
+        });
+        setMapError("El mapa tardó demasiado en responder. Revisa tu conexión.");
+      }
     }, 20000);
+
+    map.on("styledata", () => logMapEvent("map:styledata", { elapsed: performance.now() - initStart }));
+    map.on("sourcedataloading", () => {
+      // Only log first source loading to avoid spam
+    });
 
     map.on("load", () => {
       clearTimeout(slowTimer);
       clearTimeout(errorTimer);
       setSlowLoad(false);
+      const loadMs = performance.now() - initStart;
+      logMapEvent("map:load", { loadMs: Math.round(loadMs) });
       // Fit to entire state on first load
       map.fitBounds(
         [
@@ -121,15 +149,25 @@ function MapScreen() {
             "background-opacity": isNight ? 0.22 : 0.06,
           },
         });
-      } catch {
-        // ignore if style not ready
+      } catch (err) {
+        logMapEvent("map:tint_error", {
+          message: err instanceof Error ? err.message : String(err),
+        });
       }
 
       setMapReady(true);
     });
 
     map.on("error", (e) => {
-      const msg = (e?.error as Error)?.message || "Error al cargar el mapa";
+      const errObj = e?.error as (Error & { status?: number; url?: string }) | undefined;
+      const msg = errObj?.message || "Error al cargar el mapa";
+      logMapEvent("map:error", {
+        message: msg,
+        status: errObj?.status,
+        url: errObj?.url,
+        afterReady: mapReady,
+        elapsed: performance.now() - initStart,
+      });
       // Ignore transient tile errors after ready
       if (!mapReady) setMapError(msg);
     });
@@ -157,6 +195,7 @@ function MapScreen() {
       userMarkerRef.current = null;
       map.remove();
       mapRef.current = null;
+      logMapEvent("map:dispose");
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
