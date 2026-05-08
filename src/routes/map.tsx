@@ -354,9 +354,25 @@ function MapScreen() {
   };
 
   return (
-    <div className="relative h-full w-full overflow-hidden">
-      {/* Mapbox container */}
-      <div ref={mapContainerRef} className="absolute inset-0" />
+    <div className="fixed inset-0 w-screen h-[100dvh] overflow-hidden bg-background">
+      {/* Mapbox container — full-screen interactive background */}
+      <div
+        ref={mapContainerRef}
+        className="absolute inset-0 z-0"
+        style={{ width: "100%", height: "100%" }}
+      />
+
+      {/* Smooth day↔night transition overlay */}
+      <div
+        className={`pointer-events-none absolute inset-0 z-[2] transition-opacity duration-700 ${
+          themeFading ? "opacity-100" : "opacity-0"
+        }`}
+        style={{
+          background: isNight
+            ? "radial-gradient(ellipse at center, oklch(0.18 0.12 295 / 0.55), oklch(0.08 0.05 280 / 0.85))"
+            : "radial-gradient(ellipse at center, oklch(0.85 0.12 60 / 0.45), oklch(0.55 0.18 35 / 0.65))",
+        }}
+      />
 
       {!MAPBOX_TOKEN && (
         <div className="absolute inset-0 flex items-center justify-center p-6 z-40 bg-background/90">
