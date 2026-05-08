@@ -16,7 +16,7 @@ import { UserAvatar } from "@/components/UserAvatar";
 import { BottomNav } from "@/components/BottomNav";
 import { CitySelector } from "@/components/CitySelector";
 import { CityParticles } from "@/components/CityParticles";
-import { CITIES, CITY_LIST, nearestCity, type CityId, type CityPalette } from "@/lib/cityThemes";
+import { CITIES, nearestCity, type CityId, type CityPalette } from "@/lib/cityThemes";
 import { logMapEvent } from "@/lib/mapTelemetry";
 
 export const Route = createFileRoute("/map")({
