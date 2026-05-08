@@ -15,6 +15,7 @@ import {
 import { useApp } from "@/lib/store";
 import { UserAvatar } from "@/components/UserAvatar";
 import { BottomNav } from "@/components/BottomNav";
+import { logMapEvent } from "@/lib/mapTelemetry";
 
 export const Route = createFileRoute("/map")({
   component: MapScreen,
