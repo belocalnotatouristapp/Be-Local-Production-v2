@@ -553,7 +553,7 @@ function MapScreen() {
             <div className="flex-1 glass-strong rounded-full px-4 py-2.5 flex items-center gap-2 shadow-floating">
               <Search className="w-4 h-4 text-muted-foreground" />
               <input
-                placeholder="Busca en Chihuahua…"
+                placeholder={`Busca en ${city.name}…`}
                 className="flex-1 bg-transparent text-sm focus:outline-none min-w-0"
               />
               <Link to="/explore" className="w-7 h-7 rounded-full bg-primary flex items-center justify-center shrink-0">
