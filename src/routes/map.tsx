@@ -591,13 +591,17 @@ function MapScreen() {
             })}
           </div>
 
-          {/* Status chip */}
-          <div className="flex items-center pointer-events-auto">
-            <div className="glass rounded-full px-3 py-1 flex items-center gap-1.5">
-              <MapPin className="w-3 h-3 text-primary" />
-              <span className="text-[11px] font-medium">Estado de Chihuahua</span>
-              <span className="text-[10px] text-muted-foreground">· {planLabel[plan]}</span>
-            </div>
+          {/* City identity selector */}
+          <div className="flex items-center gap-2 pointer-events-auto">
+            <CitySelector
+              current={cityId}
+              unlocked={unlockedCities}
+              onSelect={setCityId}
+              isNight={isNight}
+            />
+            <span className="text-[10px] text-muted-foreground truncate">
+              · {city.tagline}
+            </span>
           </div>
         </div>
       </div>
