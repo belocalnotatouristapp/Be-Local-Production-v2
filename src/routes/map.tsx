@@ -102,7 +102,7 @@ function MapScreen() {
         style: isNight
           ? "mapbox://styles/mapbox/dark-v11"
           : "mapbox://styles/mapbox/light-v11",
-        center: [chihuahuaCenter.lng, chihuahuaCenter.lat],
+        center: [city.center.lng, city.center.lat],
         zoom: 5.2,
         minZoom: 4.5,
         maxZoom: 16,
