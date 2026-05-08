@@ -31,6 +31,7 @@ function MapScreen() {
   const [mapReady, setMapReady] = useState(false);
   const [mapError, setMapError] = useState<string | null>(null);
   const [slowLoad, setSlowLoad] = useState(false);
+  const [themeFading, setThemeFading] = useState(false);
 
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
@@ -146,16 +147,9 @@ function MapScreen() {
         { padding: { top: 160, bottom: 200, left: 30, right: 30 }, duration: 0 },
       );
 
-      // Be Local brand tint — warm at day, cool deep at night
+      // Apply Be Local Desert / Neon theming
       try {
-        map.addLayer({
-          id: "belocal-tint",
-          type: "background",
-          paint: {
-            "background-color": isNight ? "#0b1226" : "#ff7a45",
-            "background-opacity": isNight ? 0.22 : 0.06,
-          },
-        });
+        applyBeLocalTheme(map, isNight);
       } catch (err) {
         logMapEvent("map:tint_error", {
           message: err instanceof Error ? err.message : String(err),
@@ -207,28 +201,19 @@ function MapScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Toggle day/night style + re-apply tint when style reloads
+  // Toggle day/night style + apply Be Local theming when style reloads
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapReady) return;
+    setThemeFading(true);
     const newStyle = isNight
       ? "mapbox://styles/mapbox/dark-v11"
       : "mapbox://styles/mapbox/light-v11";
     map.setStyle(newStyle);
     const onStyle = () => {
-      try {
-        if (map.getLayer("belocal-tint")) map.removeLayer("belocal-tint");
-        map.addLayer({
-          id: "belocal-tint",
-          type: "background",
-          paint: {
-            "background-color": isNight ? "#0b1226" : "#ff7a45",
-            "background-opacity": isNight ? 0.22 : 0.06,
-          },
-        });
-      } catch {
-        // ignore
-      }
+      applyBeLocalTheme(map, isNight);
+      // Fade out transition overlay after style settles
+      setTimeout(() => setThemeFading(false), 350);
     };
     map.once("style.load", onStyle);
   }, [isNight, mapReady]);
@@ -354,9 +339,25 @@ function MapScreen() {
   };
 
   return (
-    <div className="relative h-full w-full overflow-hidden">
-      {/* Mapbox container */}
-      <div ref={mapContainerRef} className="absolute inset-0" />
+    <div className="fixed inset-0 w-screen h-[100dvh] overflow-hidden bg-background">
+      {/* Mapbox container — full-screen interactive background */}
+      <div
+        ref={mapContainerRef}
+        className="absolute inset-0 z-0"
+        style={{ width: "100%", height: "100%" }}
+      />
+
+      {/* Smooth day↔night transition overlay */}
+      <div
+        className={`pointer-events-none absolute inset-0 z-[2] transition-opacity duration-700 ${
+          themeFading ? "opacity-100" : "opacity-0"
+        }`}
+        style={{
+          background: isNight
+            ? "radial-gradient(ellipse at center, oklch(0.18 0.12 295 / 0.55), oklch(0.08 0.05 280 / 0.85))"
+            : "radial-gradient(ellipse at center, oklch(0.85 0.12 60 / 0.45), oklch(0.55 0.18 35 / 0.65))",
+        }}
+      />
 
       {!MAPBOX_TOKEN && (
         <div className="absolute inset-0 flex items-center justify-center p-6 z-40 bg-background/90">
@@ -611,4 +612,123 @@ function Legend({ color, label, icon }: { color: string; label: string; icon: "s
       <span>{label}</span>
     </div>
   );
+}
+
+// ───────────────────────────────────────────────────────────────────
+// Be Local Mapbox theming — Desert Day & Neon Night for Cd. Juárez
+// Recolors stock light-v11 / dark-v11 layers in place; safe to re-run.
+// ───────────────────────────────────────────────────────────────────
+type ColorMap = {
+  water: string;
+  land: string;
+  landuseSand: string;
+  parks: string;
+  buildings: string;
+  buildingsOutline: string;
+  roadsMajor: string;
+  roadsMinor: string;
+  roadsTrunk: string;
+  labelsText: string;
+  labelsHalo: string;
+  background: string;
+};
+
+const DESERT_DAY: ColorMap = {
+  background: "#fff1e0",
+  water: "#7ec5d6",
+  land: "#fce3c0",
+  landuseSand: "#f8c98a",
+  parks: "#c9d28b",
+  buildings: "#f2b97a",
+  buildingsOutline: "#d8884a",
+  roadsMajor: "#ffffff",
+  roadsMinor: "#fff7ec",
+  roadsTrunk: "#ff7a45",
+  labelsText: "#5a2a12",
+  labelsHalo: "#fff1e0",
+};
+
+const NEON_NIGHT: ColorMap = {
+  background: "#06030f",
+  water: "#0a0524",
+  land: "#0d0822",
+  landuseSand: "#120a2e",
+  parks: "#1a0d3a",
+  buildings: "#1b0d3d",
+  buildingsOutline: "#a855f7",
+  roadsMajor: "#22d3ee",
+  roadsMinor: "#7c3aed",
+  roadsTrunk: "#ec4899",
+  labelsText: "#e0f2ff",
+  labelsHalo: "#0a0524",
+};
+
+function applyBeLocalTheme(map: mapboxgl.Map, isNight: boolean) {
+  const c = isNight ? NEON_NIGHT : DESERT_DAY;
+  const style = map.getStyle();
+  if (!style?.layers) return;
+
+  const setPaint = (id: string, prop: string, value: unknown) => {
+    try {
+      if (map.getLayer(id)) map.setPaintProperty(id, prop as never, value as never);
+    } catch {
+      // ignore unsupported layer/prop combinations
+    }
+  };
+
+  // Background fallback
+  setPaint("background", "background-color", c.background);
+
+  for (const layer of style.layers) {
+    const id = layer.id;
+    const type = layer.type;
+    const lid = id.toLowerCase();
+
+    if (type === "fill") {
+      if (lid.includes("water")) setPaint(id, "fill-color", c.water);
+      else if (lid.includes("park") || lid.includes("grass") || lid.includes("vegetation"))
+        setPaint(id, "fill-color", c.parks);
+      else if (lid.includes("sand") || lid.includes("desert"))
+        setPaint(id, "fill-color", c.landuseSand);
+      else if (lid.includes("building")) {
+        setPaint(id, "fill-color", c.buildings);
+        setPaint(id, "fill-outline-color", c.buildingsOutline);
+      } else if (lid.includes("land") || lid.includes("landuse"))
+        setPaint(id, "fill-color", c.land);
+    }
+
+    if (type === "line" && lid.includes("road")) {
+      if (lid.includes("trunk") || lid.includes("motorway") || lid.includes("primary"))
+        setPaint(id, "line-color", c.roadsTrunk);
+      else if (lid.includes("secondary") || lid.includes("tertiary"))
+        setPaint(id, "line-color", c.roadsMajor);
+      else setPaint(id, "line-color", c.roadsMinor);
+
+      if (isNight) {
+        // Neon glow effect for night roads
+        setPaint(id, "line-blur", 0.6);
+      }
+    }
+
+    if (type === "symbol") {
+      setPaint(id, "text-color", c.labelsText);
+      setPaint(id, "text-halo-color", c.labelsHalo);
+      setPaint(id, "text-halo-width", 1.4);
+    }
+  }
+
+  // Brand tint overlay on top of everything
+  try {
+    if (map.getLayer("belocal-tint")) map.removeLayer("belocal-tint");
+    map.addLayer({
+      id: "belocal-tint",
+      type: "background",
+      paint: {
+        "background-color": isNight ? "#7c3aed" : "#ff7a45",
+        "background-opacity": isNight ? 0.08 : 0.05,
+      },
+    });
+  } catch {
+    // ignore
+  }
 }
