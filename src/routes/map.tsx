@@ -52,10 +52,17 @@ function MapScreen() {
 
   // Geolocation watcher
   useEffect(() => {
-    if (typeof navigator === "undefined" || !navigator.geolocation) return;
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      logMapEvent("geo:unavailable");
+      return;
+    }
+    logMapEvent("geo:watch_start");
     const id = navigator.geolocation.watchPosition(
-      (pos) => setUserCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
-      () => {},
+      (pos) => {
+        setUserCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+        logMapEvent("geo:position", { acc: Math.round(pos.coords.accuracy) });
+      },
+      (err) => logMapEvent("geo:error", { code: err.code, message: err.message }),
       { enableHighAccuracy: false, maximumAge: 60_000, timeout: 10_000 },
     );
     return () => navigator.geolocation.clearWatch(id);
