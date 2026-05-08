@@ -9,12 +9,14 @@ import {
   cityCenter,
   distanceKm,
   chihuahuaBounds,
-  chihuahuaCenter,
   type Plan,
 } from "@/lib/data";
 import { useApp } from "@/lib/store";
 import { UserAvatar } from "@/components/UserAvatar";
 import { BottomNav } from "@/components/BottomNav";
+import { CitySelector } from "@/components/CitySelector";
+import { CityParticles } from "@/components/CityParticles";
+import { CITIES, CITY_LIST, nearestCity, type CityId, type CityPalette } from "@/lib/cityThemes";
 import { logMapEvent } from "@/lib/mapTelemetry";
 
 export const Route = createFileRoute("/map")({
@@ -32,13 +34,22 @@ function MapScreen() {
   const [mapError, setMapError] = useState<string | null>(null);
   const [slowLoad, setSlowLoad] = useState(false);
   const [themeFading, setThemeFading] = useState(false);
+  const [cityId, setCityId] = useState<CityId>("juarez");
+  const [warpKey, setWarpKey] = useState(0);
+  // Collectible city skins — pre-unlock Juárez & Chihuahua, others lock until visited.
+  const [unlockedCities, setUnlockedCities] = useState<Set<CityId>>(
+    () => new Set<CityId>(["juarez", "chihuahua"]),
+  );
 
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
   const markersRef = useRef<mapboxgl.Marker[]>([]);
   const userMarkerRef = useRef<mapboxgl.Marker | null>(null);
 
+  const city = CITIES[cityId];
+  const palette: CityPalette = isNight ? city.palette.night : city.palette.day;
   const selectedPlace = places.find((p) => p.id === selected);
+
 
   const nearJuarez = !userCoords || distanceKm(userCoords, cityCenter.juarez) < 80;
 
