@@ -421,6 +421,7 @@ function MapScreen() {
             <p className="text-muted-foreground text-xs mb-4">{mapError}</p>
             <button
               onClick={() => {
+                logMapEvent("user:retry", { previousError: mapError });
                 setMapError(null);
                 setMapReady(false);
                 setSlowLoad(false);
