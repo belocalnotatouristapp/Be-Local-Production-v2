@@ -318,9 +318,16 @@ function MapScreen() {
       .addTo(map);
   }, [userCoords, mapReady]);
 
-  const zoomIn = () => mapRef.current?.zoomIn();
-  const zoomOut = () => mapRef.current?.zoomOut();
+  const zoomIn = () => {
+    logMapEvent("user:zoom_in");
+    mapRef.current?.zoomIn();
+  };
+  const zoomOut = () => {
+    logMapEvent("user:zoom_out");
+    mapRef.current?.zoomOut();
+  };
   const resetView = () => {
+    logMapEvent("user:reset_view");
     mapRef.current?.fitBounds(
       [
         [chihuahuaBounds[0], chihuahuaBounds[1]],
@@ -330,6 +337,7 @@ function MapScreen() {
     );
   };
   const locateMe = () => {
+    logMapEvent("user:locate_me", { hasCoords: !!userCoords });
     if (userCoords) {
       mapRef.current?.flyTo({ center: [userCoords.lng, userCoords.lat], zoom: 12, speed: 1.4 });
     } else {
