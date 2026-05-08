@@ -147,16 +147,9 @@ function MapScreen() {
         { padding: { top: 160, bottom: 200, left: 30, right: 30 }, duration: 0 },
       );
 
-      // Be Local brand tint — warm at day, cool deep at night
+      // Apply Be Local Desert / Neon theming
       try {
-        map.addLayer({
-          id: "belocal-tint",
-          type: "background",
-          paint: {
-            "background-color": isNight ? "#0b1226" : "#ff7a45",
-            "background-opacity": isNight ? 0.22 : 0.06,
-          },
-        });
+        applyBeLocalTheme(map, isNight);
       } catch (err) {
         logMapEvent("map:tint_error", {
           message: err instanceof Error ? err.message : String(err),
