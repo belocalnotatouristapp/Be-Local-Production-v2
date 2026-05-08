@@ -369,14 +369,13 @@ function MapScreen() {
     mapRef.current?.zoomOut();
   };
   const resetView = () => {
-    logMapEvent("user:reset_view");
-    mapRef.current?.fitBounds(
-      [
-        [chihuahuaBounds[0], chihuahuaBounds[1]],
-        [chihuahuaBounds[2], chihuahuaBounds[3]],
-      ],
-      { padding: { top: 160, bottom: 200, left: 30, right: 30 }, duration: 800 },
-    );
+    logMapEvent("user:reset_view", { cityId });
+    mapRef.current?.flyTo({
+      center: [city.center.lng, city.center.lat],
+      zoom: city.zoom,
+      speed: 1.0,
+      curve: 1.6,
+    });
   };
   const locateMe = () => {
     logMapEvent("user:locate_me", { hasCoords: !!userCoords });
