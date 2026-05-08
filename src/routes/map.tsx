@@ -395,15 +395,28 @@ function MapScreen() {
         style={{ width: "100%", height: "100%" }}
       />
 
+      {/* City ambient particles + glow */}
+      {mapReady && <CityParticles city={city} isNight={isNight} />}
+
+      {/* Cinematic city-warp flash (re-mounted on key change) */}
+      {mapReady && (
+        <div
+          key={warpKey}
+          className="pointer-events-none absolute inset-0 z-[4] animate-warp"
+          style={{
+            background: `radial-gradient(circle at 50% 50%, ${palette.glow} 0%, transparent 60%)`,
+            mixBlendMode: "screen",
+          }}
+        />
+      )}
+
       {/* Smooth day↔night transition overlay */}
       <div
         className={`pointer-events-none absolute inset-0 z-[2] transition-opacity duration-700 ${
           themeFading ? "opacity-100" : "opacity-0"
         }`}
         style={{
-          background: isNight
-            ? "radial-gradient(ellipse at center, oklch(0.18 0.12 295 / 0.55), oklch(0.08 0.05 280 / 0.85))"
-            : "radial-gradient(ellipse at center, oklch(0.85 0.12 60 / 0.45), oklch(0.55 0.18 35 / 0.65))",
+          background: `radial-gradient(ellipse at center, ${palette.glow}, ${palette.background})`,
         }}
       />
 
