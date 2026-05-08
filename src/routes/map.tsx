@@ -613,3 +613,122 @@ function Legend({ color, label, icon }: { color: string; label: string; icon: "s
     </div>
   );
 }
+
+// ───────────────────────────────────────────────────────────────────
+// Be Local Mapbox theming — Desert Day & Neon Night for Cd. Juárez
+// Recolors stock light-v11 / dark-v11 layers in place; safe to re-run.
+// ───────────────────────────────────────────────────────────────────
+type ColorMap = {
+  water: string;
+  land: string;
+  landuseSand: string;
+  parks: string;
+  buildings: string;
+  buildingsOutline: string;
+  roadsMajor: string;
+  roadsMinor: string;
+  roadsTrunk: string;
+  labelsText: string;
+  labelsHalo: string;
+  background: string;
+};
+
+const DESERT_DAY: ColorMap = {
+  background: "#fff1e0",
+  water: "#7ec5d6",
+  land: "#fce3c0",
+  landuseSand: "#f8c98a",
+  parks: "#c9d28b",
+  buildings: "#f2b97a",
+  buildingsOutline: "#d8884a",
+  roadsMajor: "#ffffff",
+  roadsMinor: "#fff7ec",
+  roadsTrunk: "#ff7a45",
+  labelsText: "#5a2a12",
+  labelsHalo: "#fff1e0",
+};
+
+const NEON_NIGHT: ColorMap = {
+  background: "#06030f",
+  water: "#0a0524",
+  land: "#0d0822",
+  landuseSand: "#120a2e",
+  parks: "#1a0d3a",
+  buildings: "#1b0d3d",
+  buildingsOutline: "#a855f7",
+  roadsMajor: "#22d3ee",
+  roadsMinor: "#7c3aed",
+  roadsTrunk: "#ec4899",
+  labelsText: "#e0f2ff",
+  labelsHalo: "#0a0524",
+};
+
+function applyBeLocalTheme(map: mapboxgl.Map, isNight: boolean) {
+  const c = isNight ? NEON_NIGHT : DESERT_DAY;
+  const style = map.getStyle();
+  if (!style?.layers) return;
+
+  const setPaint = (id: string, prop: string, value: unknown) => {
+    try {
+      if (map.getLayer(id)) map.setPaintProperty(id, prop as never, value as never);
+    } catch {
+      // ignore unsupported layer/prop combinations
+    }
+  };
+
+  // Background fallback
+  setPaint("background", "background-color", c.background);
+
+  for (const layer of style.layers) {
+    const id = layer.id;
+    const type = layer.type;
+    const lid = id.toLowerCase();
+
+    if (type === "fill") {
+      if (lid.includes("water")) setPaint(id, "fill-color", c.water);
+      else if (lid.includes("park") || lid.includes("grass") || lid.includes("vegetation"))
+        setPaint(id, "fill-color", c.parks);
+      else if (lid.includes("sand") || lid.includes("desert"))
+        setPaint(id, "fill-color", c.landuseSand);
+      else if (lid.includes("building")) {
+        setPaint(id, "fill-color", c.buildings);
+        setPaint(id, "fill-outline-color", c.buildingsOutline);
+      } else if (lid.includes("land") || lid.includes("landuse"))
+        setPaint(id, "fill-color", c.land);
+    }
+
+    if (type === "line" && lid.includes("road")) {
+      if (lid.includes("trunk") || lid.includes("motorway") || lid.includes("primary"))
+        setPaint(id, "line-color", c.roadsTrunk);
+      else if (lid.includes("secondary") || lid.includes("tertiary"))
+        setPaint(id, "line-color", c.roadsMajor);
+      else setPaint(id, "line-color", c.roadsMinor);
+
+      if (isNight) {
+        // Neon glow effect for night roads
+        setPaint(id, "line-blur", 0.6);
+      }
+    }
+
+    if (type === "symbol") {
+      setPaint(id, "text-color", c.labelsText);
+      setPaint(id, "text-halo-color", c.labelsHalo);
+      setPaint(id, "text-halo-width", 1.4);
+    }
+  }
+
+  // Brand tint overlay on top of everything
+  try {
+    if (map.getLayer("belocal-tint")) map.removeLayer("belocal-tint");
+    map.addLayer({
+      id: "belocal-tint",
+      type: "background",
+      paint: {
+        "background-color": isNight ? "#7c3aed" : "#ff7a45",
+        "background-opacity": isNight ? 0.08 : 0.05,
+      },
+    });
+  } catch {
+    // ignore
+  }
+}
