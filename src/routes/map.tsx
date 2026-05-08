@@ -9,12 +9,14 @@ import {
   cityCenter,
   distanceKm,
   chihuahuaBounds,
-  chihuahuaCenter,
   type Plan,
 } from "@/lib/data";
 import { useApp } from "@/lib/store";
 import { UserAvatar } from "@/components/UserAvatar";
 import { BottomNav } from "@/components/BottomNav";
+import { CitySelector } from "@/components/CitySelector";
+import { CityParticles } from "@/components/CityParticles";
+import { CITIES, nearestCity, type CityId, type CityPalette } from "@/lib/cityThemes";
 import { logMapEvent } from "@/lib/mapTelemetry";
 
 export const Route = createFileRoute("/map")({
@@ -32,13 +34,22 @@ function MapScreen() {
   const [mapError, setMapError] = useState<string | null>(null);
   const [slowLoad, setSlowLoad] = useState(false);
   const [themeFading, setThemeFading] = useState(false);
+  const [cityId, setCityId] = useState<CityId>("juarez");
+  const [warpKey, setWarpKey] = useState(0);
+  // Collectible city skins — pre-unlock Juárez & Chihuahua, others lock until visited.
+  const [unlockedCities, setUnlockedCities] = useState<Set<CityId>>(
+    () => new Set<CityId>(["juarez", "chihuahua"]),
+  );
 
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
   const markersRef = useRef<mapboxgl.Marker[]>([]);
   const userMarkerRef = useRef<mapboxgl.Marker | null>(null);
 
+  const city = CITIES[cityId];
+  const palette: CityPalette = isNight ? city.palette.night : city.palette.day;
   const selectedPlace = places.find((p) => p.id === selected);
+
 
   const nearJuarez = !userCoords || distanceKm(userCoords, cityCenter.juarez) < 80;
 
@@ -91,7 +102,7 @@ function MapScreen() {
         style: isNight
           ? "mapbox://styles/mapbox/dark-v11"
           : "mapbox://styles/mapbox/light-v11",
-        center: [chihuahuaCenter.lng, chihuahuaCenter.lat],
+        center: [city.center.lng, city.center.lat],
         zoom: 5.2,
         minZoom: 4.5,
         maxZoom: 16,
@@ -138,18 +149,17 @@ function MapScreen() {
       setSlowLoad(false);
       const loadMs = performance.now() - initStart;
       logMapEvent("map:load", { loadMs: Math.round(loadMs) });
-      // Fit to entire state on first load
-      map.fitBounds(
-        [
-          [chihuahuaBounds[0], chihuahuaBounds[1]],
-          [chihuahuaBounds[2], chihuahuaBounds[3]],
-        ],
-        { padding: { top: 160, bottom: 200, left: 30, right: 30 }, duration: 0 },
-      );
+      // Cinematic settle on the active city
+      map.flyTo({
+        center: [city.center.lng, city.center.lat],
+        zoom: city.zoom,
+        speed: 0.9,
+        curve: 1.6,
+      });
 
-      // Apply Be Local Desert / Neon theming
+      // Apply Be Local city-identity theming
       try {
-        applyBeLocalTheme(map, isNight);
+        applyBeLocalTheme(map, palette);
       } catch (err) {
         logMapEvent("map:tint_error", {
           message: err instanceof Error ? err.message : String(err),
@@ -211,12 +221,51 @@ function MapScreen() {
       : "mapbox://styles/mapbox/light-v11";
     map.setStyle(newStyle);
     const onStyle = () => {
-      applyBeLocalTheme(map, isNight);
-      // Fade out transition overlay after style settles
+      applyBeLocalTheme(map, palette);
       setTimeout(() => setThemeFading(false), 350);
     };
     map.once("style.load", onStyle);
-  }, [isNight, mapReady]);
+  }, [isNight, mapReady, palette]);
+
+  // Cinematic city change — flyTo, swap palette, mark unlocked.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady) return;
+    setWarpKey((k) => k + 1);
+    setUnlockedCities((prev) => {
+      if (prev.has(cityId)) return prev;
+      const next = new Set(prev);
+      next.add(cityId);
+      return next;
+    });
+    logMapEvent("user:city_change", { cityId });
+    map.flyTo({
+      center: [city.center.lng, city.center.lat],
+      zoom: city.zoom,
+      speed: 1.0,
+      curve: 1.6,
+      essential: true,
+    });
+    // Re-tint without reloading the style (cheaper than setStyle)
+    try {
+      applyBeLocalTheme(map, palette);
+    } catch {
+      // ignore
+    }
+  }, [cityId, mapReady, city, palette]);
+
+  // Auto-detect nearest city from geolocation (one-shot when coords first appear)
+  const autoDetectedRef = useRef(false);
+  useEffect(() => {
+    if (!userCoords || autoDetectedRef.current) return;
+    autoDetectedRef.current = true;
+    const detected = nearestCity(userCoords);
+    if (detected !== cityId) {
+      logMapEvent("user:city_autodetect", { detected });
+      setCityId(detected);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userCoords]);
 
   // Render place markers
   useEffect(() => {
@@ -320,14 +369,13 @@ function MapScreen() {
     mapRef.current?.zoomOut();
   };
   const resetView = () => {
-    logMapEvent("user:reset_view");
-    mapRef.current?.fitBounds(
-      [
-        [chihuahuaBounds[0], chihuahuaBounds[1]],
-        [chihuahuaBounds[2], chihuahuaBounds[3]],
-      ],
-      { padding: { top: 160, bottom: 200, left: 30, right: 30 }, duration: 800 },
-    );
+    logMapEvent("user:reset_view", { cityId });
+    mapRef.current?.flyTo({
+      center: [city.center.lng, city.center.lat],
+      zoom: city.zoom,
+      speed: 1.0,
+      curve: 1.6,
+    });
   };
   const locateMe = () => {
     logMapEvent("user:locate_me", { hasCoords: !!userCoords });
@@ -347,15 +395,28 @@ function MapScreen() {
         style={{ width: "100%", height: "100%" }}
       />
 
+      {/* City ambient particles + glow */}
+      {mapReady && <CityParticles city={city} isNight={isNight} />}
+
+      {/* Cinematic city-warp flash (re-mounted on key change) */}
+      {mapReady && (
+        <div
+          key={warpKey}
+          className="pointer-events-none absolute inset-0 z-[4] animate-warp"
+          style={{
+            background: `radial-gradient(circle at 50% 50%, ${palette.glow} 0%, transparent 60%)`,
+            mixBlendMode: "screen",
+          }}
+        />
+      )}
+
       {/* Smooth day↔night transition overlay */}
       <div
         className={`pointer-events-none absolute inset-0 z-[2] transition-opacity duration-700 ${
           themeFading ? "opacity-100" : "opacity-0"
         }`}
         style={{
-          background: isNight
-            ? "radial-gradient(ellipse at center, oklch(0.18 0.12 295 / 0.55), oklch(0.08 0.05 280 / 0.85))"
-            : "radial-gradient(ellipse at center, oklch(0.85 0.12 60 / 0.45), oklch(0.55 0.18 35 / 0.65))",
+          background: `radial-gradient(ellipse at center, ${palette.glow}, ${palette.background})`,
         }}
       />
 
@@ -476,9 +537,10 @@ function MapScreen() {
         <button
           onClick={resetView}
           className="w-11 h-11 rounded-full glass-strong flex items-center justify-center active:scale-90 transition-transform shadow-floating"
-          aria-label="Ver todo Chihuahua"
+          aria-label={`Centrar en ${city.name}`}
+          style={{ ["--belocal-glow" as string]: palette.glow } as React.CSSProperties}
         >
-          <span className="text-[9px] font-bold tracking-wider">CHIH</span>
+          <span className="text-base">{city.emoji}</span>
         </button>
       </div>
 
@@ -492,7 +554,7 @@ function MapScreen() {
             <div className="flex-1 glass-strong rounded-full px-4 py-2.5 flex items-center gap-2 shadow-floating">
               <Search className="w-4 h-4 text-muted-foreground" />
               <input
-                placeholder="Busca en Chihuahua…"
+                placeholder={`Busca en ${city.name}…`}
                 className="flex-1 bg-transparent text-sm focus:outline-none min-w-0"
               />
               <Link to="/explore" className="w-7 h-7 rounded-full bg-primary flex items-center justify-center shrink-0">
@@ -530,13 +592,17 @@ function MapScreen() {
             })}
           </div>
 
-          {/* Status chip */}
-          <div className="flex items-center pointer-events-auto">
-            <div className="glass rounded-full px-3 py-1 flex items-center gap-1.5">
-              <MapPin className="w-3 h-3 text-primary" />
-              <span className="text-[11px] font-medium">Estado de Chihuahua</span>
-              <span className="text-[10px] text-muted-foreground">· {planLabel[plan]}</span>
-            </div>
+          {/* City identity selector */}
+          <div className="flex items-center gap-2 pointer-events-auto">
+            <CitySelector
+              current={cityId}
+              unlocked={unlockedCities}
+              onSelect={setCityId}
+              isNight={isNight}
+            />
+            <span className="text-[10px] text-muted-foreground truncate">
+              · {city.tagline}
+            </span>
           </div>
         </div>
       </div>
@@ -615,56 +681,10 @@ function Legend({ color, label, icon }: { color: string; label: string; icon: "s
 }
 
 // ───────────────────────────────────────────────────────────────────
-// Be Local Mapbox theming — Desert Day & Neon Night for Cd. Juárez
+// Be Local Mapbox theming — driven by city identity palette.
 // Recolors stock light-v11 / dark-v11 layers in place; safe to re-run.
 // ───────────────────────────────────────────────────────────────────
-type ColorMap = {
-  water: string;
-  land: string;
-  landuseSand: string;
-  parks: string;
-  buildings: string;
-  buildingsOutline: string;
-  roadsMajor: string;
-  roadsMinor: string;
-  roadsTrunk: string;
-  labelsText: string;
-  labelsHalo: string;
-  background: string;
-};
-
-const DESERT_DAY: ColorMap = {
-  background: "#fff1e0",
-  water: "#7ec5d6",
-  land: "#fce3c0",
-  landuseSand: "#f8c98a",
-  parks: "#c9d28b",
-  buildings: "#f2b97a",
-  buildingsOutline: "#d8884a",
-  roadsMajor: "#ffffff",
-  roadsMinor: "#fff7ec",
-  roadsTrunk: "#ff7a45",
-  labelsText: "#5a2a12",
-  labelsHalo: "#fff1e0",
-};
-
-const NEON_NIGHT: ColorMap = {
-  background: "#06030f",
-  water: "#0a0524",
-  land: "#0d0822",
-  landuseSand: "#120a2e",
-  parks: "#1a0d3a",
-  buildings: "#1b0d3d",
-  buildingsOutline: "#a855f7",
-  roadsMajor: "#22d3ee",
-  roadsMinor: "#7c3aed",
-  roadsTrunk: "#ec4899",
-  labelsText: "#e0f2ff",
-  labelsHalo: "#0a0524",
-};
-
-function applyBeLocalTheme(map: mapboxgl.Map, isNight: boolean) {
-  const c = isNight ? NEON_NIGHT : DESERT_DAY;
+function applyBeLocalTheme(map: mapboxgl.Map, c: CityPalette) {
   const style = map.getStyle();
   if (!style?.layers) return;
 
@@ -676,7 +696,6 @@ function applyBeLocalTheme(map: mapboxgl.Map, isNight: boolean) {
     }
   };
 
-  // Background fallback
   setPaint("background", "background-color", c.background);
 
   for (const layer of style.layers) {
@@ -704,9 +723,8 @@ function applyBeLocalTheme(map: mapboxgl.Map, isNight: boolean) {
         setPaint(id, "line-color", c.roadsMajor);
       else setPaint(id, "line-color", c.roadsMinor);
 
-      if (isNight) {
-        // Neon glow effect for night roads
-        setPaint(id, "line-blur", 0.6);
+      if (c.neonRoads) {
+        setPaint(id, "line-blur", 0.8);
       }
     }
 
@@ -717,15 +735,14 @@ function applyBeLocalTheme(map: mapboxgl.Map, isNight: boolean) {
     }
   }
 
-  // Brand tint overlay on top of everything
   try {
     if (map.getLayer("belocal-tint")) map.removeLayer("belocal-tint");
     map.addLayer({
       id: "belocal-tint",
       type: "background",
       paint: {
-        "background-color": isNight ? "#7c3aed" : "#ff7a45",
-        "background-opacity": isNight ? 0.08 : 0.05,
+        "background-color": c.tint,
+        "background-opacity": c.tintOpacity,
       },
     });
   } catch {
