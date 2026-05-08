@@ -286,6 +286,7 @@ function MapScreen() {
       `;
       el.addEventListener("click", (ev) => {
         ev.stopPropagation();
+        logMapEvent("user:marker_click", { id: p.id, name: p.name });
         setSelected(p.id);
         map.flyTo({ center: [p.coords!.lng, p.coords!.lat], zoom: Math.max(map.getZoom(), 9), speed: 1.2 });
       });
