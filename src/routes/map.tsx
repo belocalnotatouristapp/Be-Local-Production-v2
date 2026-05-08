@@ -221,12 +221,51 @@ function MapScreen() {
       : "mapbox://styles/mapbox/light-v11";
     map.setStyle(newStyle);
     const onStyle = () => {
-      applyBeLocalTheme(map, isNight);
-      // Fade out transition overlay after style settles
+      applyBeLocalTheme(map, palette);
       setTimeout(() => setThemeFading(false), 350);
     };
     map.once("style.load", onStyle);
-  }, [isNight, mapReady]);
+  }, [isNight, mapReady, palette]);
+
+  // Cinematic city change — flyTo, swap palette, mark unlocked.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady) return;
+    setWarpKey((k) => k + 1);
+    setUnlockedCities((prev) => {
+      if (prev.has(cityId)) return prev;
+      const next = new Set(prev);
+      next.add(cityId);
+      return next;
+    });
+    logMapEvent("user:city_change", { cityId });
+    map.flyTo({
+      center: [city.center.lng, city.center.lat],
+      zoom: city.zoom,
+      speed: 1.0,
+      curve: 1.6,
+      essential: true,
+    });
+    // Re-tint without reloading the style (cheaper than setStyle)
+    try {
+      applyBeLocalTheme(map, palette);
+    } catch {
+      // ignore
+    }
+  }, [cityId, mapReady, city, palette]);
+
+  // Auto-detect nearest city from geolocation (one-shot when coords first appear)
+  const autoDetectedRef = useRef(false);
+  useEffect(() => {
+    if (!userCoords || autoDetectedRef.current) return;
+    autoDetectedRef.current = true;
+    const detected = nearestCity(userCoords);
+    if (detected !== cityId) {
+      logMapEvent("user:city_autodetect", { detected });
+      setCityId(detected);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userCoords]);
 
   // Render place markers
   useEffect(() => {
