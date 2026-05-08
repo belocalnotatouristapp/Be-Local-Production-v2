@@ -149,18 +149,17 @@ function MapScreen() {
       setSlowLoad(false);
       const loadMs = performance.now() - initStart;
       logMapEvent("map:load", { loadMs: Math.round(loadMs) });
-      // Fit to entire state on first load
-      map.fitBounds(
-        [
-          [chihuahuaBounds[0], chihuahuaBounds[1]],
-          [chihuahuaBounds[2], chihuahuaBounds[3]],
-        ],
-        { padding: { top: 160, bottom: 200, left: 30, right: 30 }, duration: 0 },
-      );
+      // Cinematic settle on the active city
+      map.flyTo({
+        center: [city.center.lng, city.center.lat],
+        zoom: city.zoom,
+        speed: 0.9,
+        curve: 1.6,
+      });
 
-      // Apply Be Local Desert / Neon theming
+      // Apply Be Local city-identity theming
       try {
-        applyBeLocalTheme(map, isNight);
+        applyBeLocalTheme(map, palette);
       } catch (err) {
         logMapEvent("map:tint_error", {
           message: err instanceof Error ? err.message : String(err),
