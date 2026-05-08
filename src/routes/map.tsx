@@ -31,6 +31,7 @@ function MapScreen() {
   const [mapReady, setMapReady] = useState(false);
   const [mapError, setMapError] = useState<string | null>(null);
   const [slowLoad, setSlowLoad] = useState(false);
+  const [themeFading, setThemeFading] = useState(false);
 
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
