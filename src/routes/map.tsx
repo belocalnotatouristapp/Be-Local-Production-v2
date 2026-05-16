@@ -18,6 +18,8 @@ import { CitySelector } from "@/components/CitySelector";
 import { CityParticles } from "@/components/CityParticles";
 import { CITIES, nearestCity, type CityId, type CityPalette } from "@/lib/cityThemes";
 import { logMapEvent } from "@/lib/mapTelemetry";
+import { IntentRadar } from "@/components/IntentRadar";
+import { INTENT_BY_ID, matchPlacesForIntent, type IntentId } from "@/lib/intents";
 
 export const Route = createFileRoute("/map")({
   component: MapScreen,
@@ -36,6 +38,8 @@ function MapScreen() {
   const [themeFading, setThemeFading] = useState(false);
   const [cityId, setCityId] = useState<CityId>("juarez");
   const [warpKey, setWarpKey] = useState(0);
+  const [intent, setIntent] = useState<IntentId | null>(null);
+  const [onlySafe, setOnlySafe] = useState(false);
   // Collectible city skins — pre-unlock Juárez & Chihuahua, others lock until visited.
   const [unlockedCities, setUnlockedCities] = useState<Set<CityId>>(
     () => new Set<CityId>(["juarez", "chihuahua"]),
@@ -53,7 +57,7 @@ function MapScreen() {
 
   const nearJuarez = !userCoords || distanceKm(userCoords, cityCenter.juarez) < 80;
 
-  const visiblePlaces = places
+  const basePlaces = places
     .filter((p) => (p.plans ? p.plans.includes(plan) : (plan === "adventurer" ? !p.exclusive : true)))
     .filter((p) => !!p.coords)
     .map((p) => ({
@@ -61,6 +65,18 @@ function MapScreen() {
       isRecommended: !!p.recommended && nearJuarez,
       distanceKm: p.coords && userCoords ? distanceKm(userCoords, p.coords) : null,
     }));
+
+  // Apply intent radar filter (or safe-only toggle) on top of base set
+  const intentDef = intent ? INTENT_BY_ID[intent] : null;
+  const rankedMatches = intentDef
+    ? matchPlacesForIntent(intentDef, basePlaces, { onlySafe })
+    : null;
+  const visiblePlaces = rankedMatches
+    ? rankedMatches
+    : onlySafe
+      ? basePlaces.filter((p) => p.safety === "segura")
+      : basePlaces;
+  const topMatch = rankedMatches && rankedMatches[0];
 
   // Geolocation watcher
   useEffect(() => {
@@ -253,6 +269,19 @@ function MapScreen() {
       // ignore
     }
   }, [cityId, mapReady, city, palette]);
+
+  // Auto-fly to the best match when an intention is activated
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady || !intent || !topMatch?.coords) return;
+    map.flyTo({
+      center: [topMatch.coords.lng, topMatch.coords.lat],
+      zoom: Math.max(map.getZoom(), 11.5),
+      speed: 1.0,
+      curve: 1.5,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [intent, mapReady]);
 
   // Auto-detect nearest city from geolocation (one-shot when coords first appear)
   const autoDetectedRef = useRef(false);
@@ -604,17 +633,86 @@ function MapScreen() {
               · {city.tagline}
             </span>
           </div>
+
+          {/* Radar de Intención Humana */}
+          <IntentRadar
+            active={intent}
+            onChange={(id) => {
+              logMapEvent("user:intent", { id });
+              setIntent(id);
+            }}
+            onlySafe={onlySafe}
+            onToggleSafe={(v) => {
+              logMapEvent("user:safe_toggle", { v });
+              setOnlySafe(v);
+            }}
+            matchCount={rankedMatches?.length}
+            glow={palette.glow}
+          />
         </div>
       </div>
 
       {/* Legend — bottom-left, compact, above bottom nav */}
-      {!selectedPlace && (
+      {!selectedPlace && !intent && (
         <div className="absolute left-4 bottom-28 z-20 pointer-events-auto">
           <div className="glass-strong rounded-full px-3 py-1.5 flex items-center gap-3 shadow-floating">
             <Legend color="var(--accent)" label="Recom." icon="sparkle" />
             <Legend color="oklch(0.72 0.16 155)" label="Visitado" icon="check" />
             <Legend color="var(--accent)" label="Exclusivo" icon="crown" />
           </div>
+        </div>
+      )}
+
+      {/* Smart pick — sugerencia top cuando hay intención activa */}
+      {intent && topMatch && !selectedPlace && (
+        <div className="absolute left-4 right-4 bottom-28 z-20 pointer-events-auto animate-float-up">
+          <button
+            type="button"
+            onClick={() => {
+              setSelected(topMatch.id);
+              if (mapRef.current && topMatch.coords) {
+                mapRef.current.flyTo({
+                  center: [topMatch.coords.lng, topMatch.coords.lat],
+                  zoom: Math.max(mapRef.current.getZoom(), 12),
+                  speed: 1.2,
+                });
+              }
+            }}
+            className="w-full glass-strong rounded-2xl px-3 py-2 flex items-center gap-3 shadow-floating text-left active:scale-[0.99] transition-transform"
+          >
+            <span
+              className="w-9 h-9 rounded-full bg-primary/15 flex items-center justify-center shrink-0"
+              style={{ boxShadow: "0 0 16px var(--primary)" }}
+            >
+              <Sparkles className="w-4 h-4 text-primary" />
+            </span>
+            <div className="flex-1 min-w-0">
+              <p className="text-[10px] uppercase tracking-wider text-primary font-semibold">
+                Mejor opción para ti
+              </p>
+              <p className="text-sm font-bold truncate">{topMatch.name}</p>
+              <p className="text-[10.5px] text-muted-foreground truncate">
+                {topMatch.area}
+                {typeof topMatch.distanceKm === "number" &&
+                  ` · ${topMatch.distanceKm.toFixed(1)} km`}
+              </p>
+            </div>
+            <span
+              className={`text-[10px] font-semibold px-2 py-0.5 rounded-full shrink-0 ${
+                topMatch.safety === "segura"
+                  ? "bg-[oklch(0.72_0.16_155)]/20 text-[oklch(0.82_0.16_155)]"
+                  : topMatch.safety === "semi"
+                    ? "bg-[oklch(0.80_0.16_80)]/20 text-[oklch(0.85_0.16_80)]"
+                    : "bg-destructive/20 text-destructive"
+              }`}
+            >
+              {topMatch.safety === "segura"
+                ? "Segura"
+                : topMatch.safety === "semi"
+                  ? "Precaución"
+                  : "Riesgo"}
+            </span>
+          </button>
         </div>
       )}
 
