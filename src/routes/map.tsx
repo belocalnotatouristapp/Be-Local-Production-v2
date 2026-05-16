@@ -38,6 +38,8 @@ function MapScreen() {
   const [themeFading, setThemeFading] = useState(false);
   const [cityId, setCityId] = useState<CityId>("juarez");
   const [warpKey, setWarpKey] = useState(0);
+  const [intent, setIntent] = useState<IntentId | null>(null);
+  const [onlySafe, setOnlySafe] = useState(false);
   // Collectible city skins — pre-unlock Juárez & Chihuahua, others lock until visited.
   const [unlockedCities, setUnlockedCities] = useState<Set<CityId>>(
     () => new Set<CityId>(["juarez", "chihuahua"]),
