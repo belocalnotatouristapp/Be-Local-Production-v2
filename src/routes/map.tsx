@@ -620,17 +620,86 @@ function MapScreen() {
               · {city.tagline}
             </span>
           </div>
+
+          {/* Radar de Intención Humana */}
+          <IntentRadar
+            active={intent}
+            onChange={(id) => {
+              logMapEvent("user:intent", { id });
+              setIntent(id);
+            }}
+            onlySafe={onlySafe}
+            onToggleSafe={(v) => {
+              logMapEvent("user:safe_toggle", { v });
+              setOnlySafe(v);
+            }}
+            matchCount={rankedMatches?.length}
+            glow={palette.glow}
+          />
         </div>
       </div>
 
       {/* Legend — bottom-left, compact, above bottom nav */}
-      {!selectedPlace && (
+      {!selectedPlace && !intent && (
         <div className="absolute left-4 bottom-28 z-20 pointer-events-auto">
           <div className="glass-strong rounded-full px-3 py-1.5 flex items-center gap-3 shadow-floating">
             <Legend color="var(--accent)" label="Recom." icon="sparkle" />
             <Legend color="oklch(0.72 0.16 155)" label="Visitado" icon="check" />
             <Legend color="var(--accent)" label="Exclusivo" icon="crown" />
           </div>
+        </div>
+      )}
+
+      {/* Smart pick — sugerencia top cuando hay intención activa */}
+      {intent && topMatch && !selectedPlace && (
+        <div className="absolute left-4 right-4 bottom-28 z-20 pointer-events-auto animate-float-up">
+          <button
+            type="button"
+            onClick={() => {
+              setSelected(topMatch.id);
+              if (mapRef.current && topMatch.coords) {
+                mapRef.current.flyTo({
+                  center: [topMatch.coords.lng, topMatch.coords.lat],
+                  zoom: Math.max(mapRef.current.getZoom(), 12),
+                  speed: 1.2,
+                });
+              }
+            }}
+            className="w-full glass-strong rounded-2xl px-3 py-2 flex items-center gap-3 shadow-floating text-left active:scale-[0.99] transition-transform"
+          >
+            <span
+              className="w-9 h-9 rounded-full bg-primary/15 flex items-center justify-center shrink-0"
+              style={{ boxShadow: "0 0 16px var(--primary)" }}
+            >
+              <Sparkles className="w-4 h-4 text-primary" />
+            </span>
+            <div className="flex-1 min-w-0">
+              <p className="text-[10px] uppercase tracking-wider text-primary font-semibold">
+                Mejor opción para ti
+              </p>
+              <p className="text-sm font-bold truncate">{topMatch.name}</p>
+              <p className="text-[10.5px] text-muted-foreground truncate">
+                {topMatch.area}
+                {typeof topMatch.distanceKm === "number" &&
+                  ` · ${topMatch.distanceKm.toFixed(1)} km`}
+              </p>
+            </div>
+            <span
+              className={`text-[10px] font-semibold px-2 py-0.5 rounded-full shrink-0 ${
+                topMatch.safety === "segura"
+                  ? "bg-[oklch(0.72_0.16_155)]/20 text-[oklch(0.82_0.16_155)]"
+                  : topMatch.safety === "semi"
+                    ? "bg-[oklch(0.80_0.16_80)]/20 text-[oklch(0.85_0.16_80)]"
+                    : "bg-destructive/20 text-destructive"
+              }`}
+            >
+              {topMatch.safety === "segura"
+                ? "Segura"
+                : topMatch.safety === "semi"
+                  ? "Precaución"
+                  : "Riesgo"}
+            </span>
+          </button>
         </div>
       )}
 
