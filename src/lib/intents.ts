@@ -145,15 +145,15 @@ export const INTENT_BY_ID: Record<IntentId, IntentDef> = INTENTS.reduce(
 const SAFETY_SCORE: Record<Safety, number> = { segura: 3, semi: 2, insegura: 1 };
 
 /** Devuelve los lugares que satisfacen la intención, ordenados por relevancia. */
-export function matchPlacesForIntent(
+export function matchPlacesForIntent<T extends Place & { distanceKm?: number | null }>(
   intent: IntentDef,
-  places: (Place & { distanceKm?: number | null })[],
+  places: T[],
   opts: { onlySafe?: boolean } = {},
-): (Place & { distanceKm?: number | null; intentScore: number })[] {
+): (T & { intentScore: number })[] {
   const kw = intent.keywords?.map((k) => k.toLowerCase()) ?? [];
 
   return places
-    .map((p) => {
+    .map((p): (T & { intentScore: number }) | null => {
       let score = 0;
       let matches = false;
 
@@ -170,27 +170,18 @@ export function matchPlacesForIntent(
       }
       if (!matches) return null;
 
-      // Seguridad mínima requerida por la intención
       if (intent.safety && !intent.safety.includes(p.safety)) return null;
-      // Toggle "solo seguros" del radar
       if (opts.onlySafe && p.safety !== "segura") return null;
 
-      // Momento del día
-      if (intent.time && !intent.time.includes(p.bestTime)) {
-        score -= 1; // no descarta, sólo penaliza
-      }
-
-      // Bonus por seguridad y recomendación
+      if (intent.time && !intent.time.includes(p.bestTime)) score -= 1;
       score += SAFETY_SCORE[p.safety];
       if (p.recommended) score += 2;
-
-      // Penaliza por distancia si la conocemos (más cerca = mejor)
       if (typeof p.distanceKm === "number") {
         score -= Math.min(p.distanceKm / 10, 5);
       }
 
       return { ...p, intentScore: score };
     })
-    .filter((x): x is Place & { distanceKm?: number | null; intentScore: number } => x !== null)
+    .filter((x): x is T & { intentScore: number } => x !== null)
     .sort((a, b) => b.intentScore - a.intentScore);
 }
