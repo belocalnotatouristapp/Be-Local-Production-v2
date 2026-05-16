@@ -18,6 +18,8 @@ import { CitySelector } from "@/components/CitySelector";
 import { CityParticles } from "@/components/CityParticles";
 import { CITIES, nearestCity, type CityId, type CityPalette } from "@/lib/cityThemes";
 import { logMapEvent } from "@/lib/mapTelemetry";
+import { IntentRadar } from "@/components/IntentRadar";
+import { INTENT_BY_ID, matchPlacesForIntent, type IntentId } from "@/lib/intents";
 
 export const Route = createFileRoute("/map")({
   component: MapScreen,
