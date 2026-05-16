@@ -270,6 +270,19 @@ function MapScreen() {
     }
   }, [cityId, mapReady, city, palette]);
 
+  // Auto-fly to the best match when an intention is activated
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady || !intent || !topMatch?.coords) return;
+    map.flyTo({
+      center: [topMatch.coords.lng, topMatch.coords.lat],
+      zoom: Math.max(map.getZoom(), 11.5),
+      speed: 1.0,
+      curve: 1.5,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [intent, mapReady]);
+
   // Auto-detect nearest city from geolocation (one-shot when coords first appear)
   const autoDetectedRef = useRef(false);
   useEffect(() => {
