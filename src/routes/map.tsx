@@ -57,7 +57,7 @@ function MapScreen() {
 
   const nearJuarez = !userCoords || distanceKm(userCoords, cityCenter.juarez) < 80;
 
-  const visiblePlaces = places
+  const basePlaces = places
     .filter((p) => (p.plans ? p.plans.includes(plan) : (plan === "adventurer" ? !p.exclusive : true)))
     .filter((p) => !!p.coords)
     .map((p) => ({
@@ -65,6 +65,18 @@ function MapScreen() {
       isRecommended: !!p.recommended && nearJuarez,
       distanceKm: p.coords && userCoords ? distanceKm(userCoords, p.coords) : null,
     }));
+
+  // Apply intent radar filter (or safe-only toggle) on top of base set
+  const intentDef = intent ? INTENT_BY_ID[intent] : null;
+  const rankedMatches = intentDef
+    ? matchPlacesForIntent(intentDef, basePlaces, { onlySafe })
+    : null;
+  const visiblePlaces = rankedMatches
+    ? rankedMatches
+    : onlySafe
+      ? basePlaces.filter((p) => p.safety === "segura")
+      : basePlaces;
+  const topMatch = rankedMatches && rankedMatches[0];
 
   // Geolocation watcher
   useEffect(() => {
