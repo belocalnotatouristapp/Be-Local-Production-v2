@@ -48,7 +48,7 @@ const plans = [
 ];
 
 function Plans() {
-  const { plan, setPlan } = useApp();
+  const { plan, setPlan, unlockedCities } = useApp();
 
   return (
     <div className="relative h-full w-full overflow-y-auto no-scrollbar pb-32">
