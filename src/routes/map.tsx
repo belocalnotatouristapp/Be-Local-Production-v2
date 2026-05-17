@@ -31,7 +31,7 @@ const MAPBOX_TOKEN = import.meta.env.VITE_MAPBOX_PUBLIC_TOKEN as string | undefi
 
 function MapScreen() {
   const navigate = useNavigate();
-  const { isNight, setNight, visited, plan, setPlan } = useApp();
+  const { isNight, setNight, visited, plan } = useApp();
   const [selected, setSelected] = useState<string | null>(null);
   const [userCoords, setUserCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [mapReady, setMapReady] = useState(false);
@@ -42,7 +42,9 @@ function MapScreen() {
   const [warpKey, setWarpKey] = useState(0);
   const [intent, setIntent] = useState<IntentId | null>(null);
   const [onlySafe, setOnlySafe] = useState(false);
-  // Collectible city skins — pre-unlock Juárez & Chihuahua, others lock until visited.
+  const [quickFilter, setQuickFilter] = useState<QuickFilter | null>(null);
+  const [filterOpen, setFilterOpen] = useState(false);
+  // Identidades de ciudad recolectadas (mantenido para suscripciones)
   const [unlockedCities, setUnlockedCities] = useState<Set<CityId>>(
     () => new Set<CityId>(["juarez", "chihuahua"]),
   );
