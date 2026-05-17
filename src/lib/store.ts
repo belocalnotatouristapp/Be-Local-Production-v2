@@ -14,6 +14,7 @@ interface AppState {
   profile: Profile;
   plan: Plan;
   visited: Set<string>;
+  unlockedCities: Set<string>;
   isNight: boolean;
   modoLocal: boolean;
   filters: {
@@ -25,6 +26,7 @@ interface AppState {
   updateProfile: (p: Partial<Profile>) => void;
   setPlan: (p: Plan) => void;
   toggleVisited: (id: string) => void;
+  unlockCity: (id: string) => void;
   setNight: (v: boolean) => void;
   setModoLocal: (v: boolean) => void;
   toggleBudget: (b: Budget) => void;
