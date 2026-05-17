@@ -402,29 +402,17 @@ function MapScreen() {
       .addTo(map);
   }, [userCoords, mapReady]);
 
-  const zoomIn = () => {
-    logMapEvent("user:zoom_in");
-    mapRef.current?.zoomIn();
-  };
-  const zoomOut = () => {
-    logMapEvent("user:zoom_out");
-    mapRef.current?.zoomOut();
-  };
-  const resetView = () => {
-    logMapEvent("user:reset_view", { cityId });
-    mapRef.current?.flyTo({
-      center: [city.center.lng, city.center.lat],
-      zoom: city.zoom,
-      speed: 1.0,
-      curve: 1.6,
-    });
-  };
   const locateMe = () => {
     logMapEvent("user:locate_me", { hasCoords: !!userCoords });
     if (userCoords) {
       mapRef.current?.flyTo({ center: [userCoords.lng, userCoords.lat], zoom: 12, speed: 1.4 });
     } else {
-      resetView();
+      mapRef.current?.flyTo({
+        center: [city.center.lng, city.center.lat],
+        zoom: city.zoom,
+        speed: 1.0,
+        curve: 1.6,
+      });
     }
   };
 
