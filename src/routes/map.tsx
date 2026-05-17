@@ -2,24 +2,26 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState, useRef, useEffect } from "react";
 import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
-import { Search, SlidersHorizontal, Sun, Moon, Check, Crown, MapPin, Plus, Minus, Locate, Sparkles, Compass, Smile, Briefcase } from "lucide-react";
+import { Search, SlidersHorizontal, Sun, Moon, Check, Crown, MapPin, Locate, Sparkles, Star, ShieldCheck, X } from "lucide-react";
 import {
   places,
-  planLabel,
   cityCenter,
   distanceKm,
   chihuahuaBounds,
-  type Plan,
 } from "@/lib/data";
 import { useApp } from "@/lib/store";
 import { UserAvatar } from "@/components/UserAvatar";
 import { BottomNav } from "@/components/BottomNav";
-import { CitySelector } from "@/components/CitySelector";
 import { CityParticles } from "@/components/CityParticles";
 import { CITIES, nearestCity, type CityId, type CityPalette } from "@/lib/cityThemes";
 import { logMapEvent } from "@/lib/mapTelemetry";
-import { IntentRadar } from "@/components/IntentRadar";
-import { INTENT_BY_ID, matchPlacesForIntent, type IntentId } from "@/lib/intents";
+import { INTENTS, INTENT_BY_ID, matchPlacesForIntent, type IntentId } from "@/lib/intents";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+
+/** Perímetro del radar local (km) alrededor del centro de la ciudad activa */
+const RADAR_RADIUS_KM = 60;
+
+type QuickFilter = "recomendado" | "visitado" | "exclusivo";
 
 export const Route = createFileRoute("/map")({
   component: MapScreen,
