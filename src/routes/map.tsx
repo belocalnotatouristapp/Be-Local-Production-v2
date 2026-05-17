@@ -257,12 +257,7 @@ function MapScreen() {
     const map = mapRef.current;
     if (!map || !mapReady) return;
     setWarpKey((k) => k + 1);
-    setUnlockedCities((prev) => {
-      if (prev.has(cityId)) return prev;
-      const next = new Set(prev);
-      next.add(cityId);
-      return next;
-    });
+    unlockCity(cityId);
     logMapEvent("user:city_change", { cityId });
     map.flyTo({
       center: [city.center.lng, city.center.lat],
