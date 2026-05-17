@@ -31,7 +31,7 @@ const MAPBOX_TOKEN = import.meta.env.VITE_MAPBOX_PUBLIC_TOKEN as string | undefi
 
 function MapScreen() {
   const navigate = useNavigate();
-  const { isNight, setNight, visited, plan } = useApp();
+  const { isNight, setNight, visited, plan, unlockCity } = useApp();
   const [selected, setSelected] = useState<string | null>(null);
   const [userCoords, setUserCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [mapReady, setMapReady] = useState(false);
@@ -44,10 +44,6 @@ function MapScreen() {
   const [onlySafe, setOnlySafe] = useState(false);
   const [quickFilter, setQuickFilter] = useState<QuickFilter | null>(null);
   const [filterOpen, setFilterOpen] = useState(false);
-  // Identidades de ciudad recolectadas (mantenido para suscripciones)
-  const [unlockedCities, setUnlockedCities] = useState<Set<CityId>>(
-    () => new Set<CityId>(["juarez", "chihuahua"]),
-  );
 
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
