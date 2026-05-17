@@ -5,7 +5,7 @@ import "mapbox-gl/dist/mapbox-gl.css";
 import { Search, SlidersHorizontal, Sun, Moon, Check, Crown, MapPin, Locate, Sparkles, Star, ShieldCheck, X } from "lucide-react";
 import {
   places,
-  cityCenter,
+  
   distanceKm,
   chihuahuaBounds,
 } from "@/lib/data";
