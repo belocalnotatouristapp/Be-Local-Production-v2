@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, X, Crown } from "lucide-react";
+import { ArrowLeft, X, Crown, Users, Sparkles } from "lucide-react";
 import {
   places,
   categories,
@@ -10,6 +10,7 @@ import {
 } from "@/lib/data";
 import { useApp } from "@/lib/store";
 import { BottomNav } from "@/components/BottomNav";
+import { trustedFor } from "@/lib/trust";
 
 export const Route = createFileRoute("/explore")({
   component: Explore,
