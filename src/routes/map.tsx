@@ -55,8 +55,6 @@ function MapScreen() {
   const selectedPlace = places.find((p) => p.id === selected);
 
 
-  const nearJuarez = !userCoords || distanceKm(userCoords, cityCenter.juarez) < 80;
-
   // Solo lugares dentro del perímetro del radar de la ciudad activa
   const basePlaces = places
     .filter((p) => !!p.coords)
