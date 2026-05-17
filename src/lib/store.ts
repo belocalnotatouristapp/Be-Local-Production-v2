@@ -46,6 +46,7 @@ export const useApp = create<AppState>((set) => ({
   },
   plan: "enjoy",
   visited: new Set(["1", "2"]),
+  unlockedCities: new Set(["juarez", "chihuahua"]),
   isNight: false,
   modoLocal: false,
   filters: { budgets: [], categories: [], safety: [] },
@@ -57,6 +58,13 @@ export const useApp = create<AppState>((set) => ({
       const n = new Set(s.visited);
       n.has(id) ? n.delete(id) : n.add(id);
       return { visited: n };
+    }),
+  unlockCity: (id) =>
+    set((s) => {
+      if (s.unlockedCities.has(id)) return {};
+      const n = new Set(s.unlockedCities);
+      n.add(id);
+      return { unlockedCities: n };
     }),
   setNight: (v) => set({ isNight: v }),
   setModoLocal: (v) => set({ modoLocal: v }),
