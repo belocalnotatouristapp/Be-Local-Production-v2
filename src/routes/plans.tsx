@@ -182,8 +182,3 @@ function Plans() {
     </div>
   );
 }
-
-      <BottomNav />
-    </div>
-  );
-}
