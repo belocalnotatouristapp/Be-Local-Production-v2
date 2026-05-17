@@ -541,22 +541,8 @@ function MapScreen() {
         }}
       />
 
-      {/* Zoom & locate controls */}
+      {/* Solo botón Mi ubicación (zoom/identidades eliminados para reducir clutter) */}
       <div className="absolute right-4 top-1/2 -translate-y-1/2 z-30 flex flex-col gap-2">
-        <button
-          onClick={zoomIn}
-          className="w-11 h-11 rounded-full glass-strong flex items-center justify-center active:scale-90 transition-transform shadow-floating"
-          aria-label="Acercar"
-        >
-          <Plus className="w-5 h-5" />
-        </button>
-        <button
-          onClick={zoomOut}
-          className="w-11 h-11 rounded-full glass-strong flex items-center justify-center active:scale-90 transition-transform shadow-floating"
-          aria-label="Alejar"
-        >
-          <Minus className="w-5 h-5" />
-        </button>
         <button
           onClick={locateMe}
           className="w-11 h-11 rounded-full glass-strong flex items-center justify-center active:scale-90 transition-transform shadow-floating"
@@ -564,17 +550,9 @@ function MapScreen() {
         >
           <Locate className="w-4 h-4 text-primary" />
         </button>
-        <button
-          onClick={resetView}
-          className="w-11 h-11 rounded-full glass-strong flex items-center justify-center active:scale-90 transition-transform shadow-floating"
-          aria-label={`Centrar en ${city.name}`}
-          style={{ ["--belocal-glow" as string]: palette.glow } as React.CSSProperties}
-        >
-          <span className="text-base">{city.emoji}</span>
-        </button>
       </div>
 
-      {/* Top bar — constrained width so it doesn't overlap right-side controls on desktop */}
+      {/* Barra superior — búsqueda + filtros + accesos rápidos */}
       <div className="absolute top-0 left-0 right-0 z-30 px-4 pt-[max(env(safe-area-inset-top),2.5rem)] pb-3 pointer-events-none">
         <div className="mx-auto w-full max-w-[460px] space-y-2.5">
           <div className="flex items-center gap-2.5 pointer-events-auto">
@@ -587,9 +565,98 @@ function MapScreen() {
                 placeholder={`Busca en ${city.name}…`}
                 className="flex-1 bg-transparent text-sm focus:outline-none min-w-0"
               />
-              <Link to="/explore" className="w-7 h-7 rounded-full bg-primary flex items-center justify-center shrink-0">
-                <SlidersHorizontal className="w-3.5 h-3.5 text-primary-foreground" />
-              </Link>
+              <Popover open={filterOpen} onOpenChange={setFilterOpen}>
+                <PopoverTrigger asChild>
+                  <button
+                    type="button"
+                    aria-label="Filtros"
+                    className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 transition-colors ${
+                      intent || onlySafe
+                        ? "bg-accent text-accent-foreground"
+                        : "bg-primary text-primary-foreground"
+                    }`}
+                  >
+                    <SlidersHorizontal className="w-3.5 h-3.5" />
+                  </button>
+                </PopoverTrigger>
+                <PopoverContent
+                  align="end"
+                  sideOffset={10}
+                  className="w-[280px] glass-strong border-white/10 p-3 rounded-2xl"
+                >
+                  <div className="flex items-center justify-between mb-2">
+                    <p className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">
+                      ¿Qué buscas?
+                    </p>
+                    {(intent || onlySafe) && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIntent(null);
+                          setOnlySafe(false);
+                        }}
+                        className="text-[10.5px] text-primary font-semibold flex items-center gap-0.5"
+                      >
+                        <X className="w-3 h-3" /> Limpiar
+                      </button>
+                    )}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setOnlySafe(!onlySafe)}
+                    aria-pressed={onlySafe}
+                    className={`w-full flex items-center justify-between rounded-xl px-3 py-2 mb-2 text-[12px] font-semibold transition-colors ${
+                      onlySafe
+                        ? "bg-[oklch(0.72_0.16_155)]/20 text-[oklch(0.82_0.16_155)]"
+                        : "bg-white/5 text-foreground/85 hover:bg-white/10"
+                    }`}
+                  >
+                    <span className="flex items-center gap-2">
+                      <ShieldCheck className="w-3.5 h-3.5" />
+                      Solo lugares seguros
+                    </span>
+                    <span
+                      className={`w-8 h-4 rounded-full relative transition-colors ${
+                        onlySafe ? "bg-[oklch(0.72_0.16_155)]" : "bg-white/15"
+                      }`}
+                    >
+                      <span
+                        className={`absolute top-0.5 w-3 h-3 rounded-full bg-white transition-all ${
+                          onlySafe ? "left-4" : "left-0.5"
+                        }`}
+                      />
+                    </span>
+                  </button>
+
+                  <div className="grid grid-cols-2 gap-1.5 max-h-[260px] overflow-y-auto no-scrollbar">
+                    {INTENTS.map((it) => {
+                      const Icon = it.icon;
+                      const isActive = intent === it.id;
+                      return (
+                        <button
+                          key={it.id}
+                          type="button"
+                          onClick={() => {
+                            const next: IntentId | null = isActive ? null : it.id;
+                            logMapEvent("user:intent", { id: next });
+                            setIntent(next);
+                            if (next) setFilterOpen(false);
+                          }}
+                          className={`flex items-center gap-1.5 rounded-xl px-2.5 py-2 text-[11.5px] font-semibold transition-colors text-left ${
+                            isActive
+                              ? "bg-primary text-primary-foreground"
+                              : "bg-white/5 text-foreground/85 hover:bg-white/10"
+                          }`}
+                        >
+                          <Icon className="w-3.5 h-3.5 shrink-0" />
+                          <span className="truncate">{it.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </PopoverContent>
+              </Popover>
             </div>
             <button
               onClick={() => setNight(!isNight)}
@@ -600,56 +667,38 @@ function MapScreen() {
             </button>
           </div>
 
-          {/* Plan selector — compact pill */}
-          <div className="flex items-center gap-1 pointer-events-auto glass-strong rounded-full p-1 shadow-floating">
-            {(["adventurer", "enjoy", "executive"] as Plan[]).map((p) => {
-              const Icon = p === "adventurer" ? Compass : p === "enjoy" ? Smile : Briefcase;
-              const active = plan === p;
+          {/* Filtros rápidos — solo 3 categorías esenciales */}
+          <div className="flex items-center gap-1.5 pointer-events-auto">
+            {([
+              { id: "recomendado" as QuickFilter, label: "Recomendado", icon: Star },
+              { id: "visitado" as QuickFilter, label: "Visitado", icon: Check },
+              { id: "exclusivo" as QuickFilter, label: "Exclusivo", icon: Crown },
+            ]).map((f) => {
+              const Icon = f.icon;
+              const active = quickFilter === f.id;
               return (
                 <button
-                  key={p}
-                  onClick={() => setPlan(p)}
-                  className={`flex-1 flex items-center justify-center gap-1 px-2 py-1.5 rounded-full text-[11px] font-semibold transition-all ${
+                  key={f.id}
+                  type="button"
+                  onClick={() => setQuickFilter(active ? null : f.id)}
+                  aria-pressed={active}
+                  className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-semibold transition-all shadow-floating ${
                     active
-                      ? "btn-premium shadow-glow"
-                      : "text-muted-foreground hover:text-foreground"
+                      ? "bg-primary text-primary-foreground"
+                      : "glass-strong text-foreground/85"
                   }`}
                 >
                   <Icon className="w-3 h-3" />
-                  {planLabel[p]}
+                  {f.label}
                 </button>
               );
             })}
+            {(intent || quickFilter || onlySafe) && (
+              <span className="ml-auto text-[10px] text-muted-foreground">
+                {visiblePlaces.length} {visiblePlaces.length === 1 ? "lugar" : "lugares"}
+              </span>
+            )}
           </div>
-
-          {/* City identity selector */}
-          <div className="flex items-center gap-2 pointer-events-auto">
-            <CitySelector
-              current={cityId}
-              unlocked={unlockedCities}
-              onSelect={setCityId}
-              isNight={isNight}
-            />
-            <span className="text-[10px] text-muted-foreground truncate">
-              · {city.tagline}
-            </span>
-          </div>
-
-          {/* Radar de Intención Humana */}
-          <IntentRadar
-            active={intent}
-            onChange={(id) => {
-              logMapEvent("user:intent", { id });
-              setIntent(id);
-            }}
-            onlySafe={onlySafe}
-            onToggleSafe={(v) => {
-              logMapEvent("user:safe_toggle", { v });
-              setOnlySafe(v);
-            }}
-            matchCount={rankedMatches?.length}
-            glow={palette.glow}
-          />
         </div>
       </div>
 
