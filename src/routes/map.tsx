@@ -61,25 +61,34 @@ function MapScreen() {
 
   const nearJuarez = !userCoords || distanceKm(userCoords, cityCenter.juarez) < 80;
 
+  // Solo lugares dentro del perímetro del radar de la ciudad activa
   const basePlaces = places
-    .filter((p) => (p.plans ? p.plans.includes(plan) : (plan === "adventurer" ? !p.exclusive : true)))
     .filter((p) => !!p.coords)
+    .filter((p) => distanceKm(p.coords!, city.center) <= RADAR_RADIUS_KM)
     .map((p) => ({
       ...p,
-      isRecommended: !!p.recommended && nearJuarez,
+      isRecommended: !!p.recommended,
       distanceKm: p.coords && userCoords ? distanceKm(userCoords, p.coords) : null,
     }));
 
-  // Apply intent radar filter (or safe-only toggle) on top of base set
+  // Filtros rápidos (Recomendado / Visitado / Exclusivo)
+  const quickFiltered = basePlaces.filter((p) => {
+    if (quickFilter === "recomendado") return p.isRecommended;
+    if (quickFilter === "visitado") return visited.has(p.id);
+    if (quickFilter === "exclusivo") return !!p.exclusive;
+    return true;
+  });
+
+  // Radar de Intención (dentro del dropdown) + toggle "solo seguros"
   const intentDef = intent ? INTENT_BY_ID[intent] : null;
   const rankedMatches = intentDef
-    ? matchPlacesForIntent(intentDef, basePlaces, { onlySafe })
+    ? matchPlacesForIntent(intentDef, quickFiltered, { onlySafe })
     : null;
   const visiblePlaces = rankedMatches
     ? rankedMatches
     : onlySafe
-      ? basePlaces.filter((p) => p.safety === "segura")
-      : basePlaces;
+      ? quickFiltered.filter((p) => p.safety === "segura")
+      : quickFiltered;
   const topMatch = rankedMatches && rankedMatches[0];
 
   // Geolocation watcher
