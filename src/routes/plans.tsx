@@ -1,8 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, Check, Crown, Sparkles, Compass } from "lucide-react";
+import { ArrowLeft, Check, Crown, Sparkles, Compass, Lock } from "lucide-react";
 import { useApp } from "@/lib/store";
 import type { Plan } from "@/lib/data";
 import { BottomNav } from "@/components/BottomNav";
+import { CITY_LIST } from "@/lib/cityThemes";
 
 export const Route = createFileRoute("/plans")({
   component: Plans,
