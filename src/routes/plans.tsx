@@ -118,7 +118,70 @@ function Plans() {
         <p className="text-[11px] text-muted-foreground text-center mt-6 leading-relaxed">
           Al continuar aceptas los Términos y Condiciones. Tu suscripción se renueva automáticamente.
         </p>
+
+        {/* Identidades de ciudad coleccionadas */}
+        <div className="mt-10">
+          <div className="flex items-baseline justify-between mb-3">
+            <h2 className="text-lg font-bold">Mis identidades de ciudad</h2>
+            <span className="text-[11px] text-muted-foreground">
+              {unlockedCities.size}/{CITY_LIST.length}
+            </span>
+          </div>
+          <p className="text-xs text-muted-foreground mb-4">
+            Coleccionas una identidad por cada ciudad que exploras.
+          </p>
+
+          <div className="grid grid-cols-2 gap-3">
+            {CITY_LIST.map((c) => {
+              const unlocked = unlockedCities.has(c.id);
+              const p = c.palette.night;
+              return (
+                <div
+                  key={c.id}
+                  className={`relative rounded-2xl overflow-hidden aspect-[3/4] p-3 flex flex-col justify-between border transition-all ${
+                    unlocked
+                      ? "border-primary/40 shadow-[0_0_30px_-12px_oklch(0.72_0.18_35/0.5)]"
+                      : "border-border opacity-60 grayscale"
+                  }`}
+                  style={{
+                    background: `linear-gradient(160deg, ${p.background} 0%, ${p.tint} 100%)`,
+                  }}
+                >
+                  <div
+                    className="absolute inset-0 pointer-events-none"
+                    style={{
+                      background: `radial-gradient(circle at 30% 20%, ${p.glow}, transparent 60%)`,
+                    }}
+                  />
+                  <div className="relative flex items-start justify-between">
+                    <span className="text-2xl">{c.emoji}</span>
+                    {unlocked ? (
+                      <span className="text-[9px] uppercase tracking-wider font-bold bg-primary/90 text-primary-foreground px-1.5 py-0.5 rounded-full">
+                        Obtenida
+                      </span>
+                    ) : (
+                      <Lock className="w-3.5 h-3.5 text-muted-foreground" />
+                    )}
+                  </div>
+                  <div className="relative">
+                    <p className="text-[10px] uppercase tracking-wider font-semibold opacity-80">
+                      {c.era}
+                    </p>
+                    <p className="text-sm font-bold leading-tight" style={{ color: p.labelsText }}>
+                      {c.name}
+                    </p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
       </div>
+
+      <BottomNav />
+    </div>
+  );
+}
 
       <BottomNav />
     </div>
