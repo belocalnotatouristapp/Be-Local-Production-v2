@@ -1,9 +1,12 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useEffect } from "react";
 import { Settings, Crown, Heart, Bell, LogOut, ChevronRight, Check, MapPin } from "lucide-react";
 import { UserAvatar } from "@/components/UserAvatar";
 import { BottomNav } from "@/components/BottomNav";
 import { useApp } from "@/lib/store";
 import { places, planLabel } from "@/lib/data";
+import { supabase } from "@/integrations/supabase/client";
+import { signOut } from "@/lib/auth";
 import heroLaX from "@/assets/profile-hero-lax.jpg";
 
 export const Route = createFileRoute("/profile")({
@@ -11,8 +14,39 @@ export const Route = createFileRoute("/profile")({
 });
 
 function Profile() {
-  const { profile, plan, visited } = useApp();
+  const navigate = useNavigate();
+  const { profile, plan, visited, updateProfile, setPlan, setAuthed } = useApp();
   const visitedPlaces = places.filter((p) => visited.has(p.id));
+
+  useEffect(() => {
+    let mounted = true;
+    (async () => {
+      const { data: u } = await supabase.auth.getUser();
+      if (!u.user) { navigate({ to: "/login" }); return; }
+      const { data } = await supabase
+        .from("profiles")
+        .select("name, city, interests, photo_url, plan")
+        .eq("id", u.user.id)
+        .maybeSingle();
+      if (mounted && data) {
+        updateProfile({
+          name: data.name || profile.name,
+          city: data.city || profile.city,
+          interests: data.interests || [],
+          photo: data.photo_url,
+        });
+        if (data.plan) setPlan(data.plan as typeof plan);
+      }
+    })();
+    return () => { mounted = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const handleLogout = async () => {
+    await signOut();
+    setAuthed(false);
+    navigate({ to: "/login" });
+  };
 
   return (
     <div className="relative h-full w-full overflow-y-auto no-scrollbar pb-32 bg-background">
@@ -166,7 +200,7 @@ function Profile() {
           <MenuItem icon={Heart} label="Lugares favoritos" />
           <MenuItem icon={Bell} label="Notificaciones" />
           <MenuItem icon={Settings} label="Configuración" />
-          <MenuItem icon={LogOut} label="Cerrar sesión" danger />
+          <MenuItem icon={LogOut} label="Cerrar sesión" danger onClick={handleLogout} />
         </div>
       </div>
 
@@ -190,13 +224,16 @@ function MenuItem({
   icon: Icon,
   label,
   danger,
+  onClick,
 }: {
   icon: React.ComponentType<{ className?: string }>;
   label: string;
   danger?: boolean;
+  onClick?: () => void;
 }) {
   return (
     <button
+      onClick={onClick}
       className={`w-full flex items-center gap-3 p-4 rounded-2xl glass active:scale-[0.99] transition-transform ${
         danger ? "text-destructive" : ""
       }`}
