@@ -1,5 +1,12 @@
-import { Outlet, Link, createRootRoute, HeadContent, Scripts, useLocation } from "@tanstack/react-router";
+import { Outlet, Link, createRootRouteWithContext, HeadContent, Scripts, useLocation } from "@tanstack/react-router";
+import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
+import { supabase } from "@/integrations/supabase/client";
 import appCss from "../styles.css?url";
+
+interface RouterContext {
+  queryClient: QueryClient;
+}
 
 function NotFoundComponent() {
   return (
@@ -18,7 +25,7 @@ function NotFoundComponent() {
   );
 }
 
-export const Route = createRootRoute({
+export const Route = createRootRouteWithContext<RouterContext>()({
   head: () => ({
     meta: [
       { charSet: "utf-8" },
@@ -27,7 +34,7 @@ export const Route = createRootRoute({
       {
         name: "description",
         content:
-          "Descubre tu ciudad como un local. Lugares seguros, recomendaciones reales y experiencias auténticas en Ciudad Juárez.",
+          "Descubre tu ciudad como un local. Lugares seguros, recomendaciones reales y experiencias auténticas.",
       },
     ],
     links: [{ rel: "stylesheet", href: appCss }],
@@ -38,8 +45,26 @@ export const Route = createRootRoute({
 });
 
 function AppLayout() {
+  const { queryClient } = Route.useRouteContext();
+  return (
+    <QueryClientProvider client={queryClient}>
+      <AppShell />
+    </QueryClientProvider>
+  );
+}
+
+function AppShell() {
   const loc = useLocation();
+  const qc = useQueryClient();
   const fullBleed = loc.pathname === "/map";
+
+  useEffect(() => {
+    const { data: sub } = supabase.auth.onAuthStateChange(() => {
+      qc.invalidateQueries();
+    });
+    return () => sub.subscription.unsubscribe();
+  }, [qc]);
+
   if (fullBleed) {
     return (
       <div className="fixed inset-0 w-screen h-[100dvh] overflow-hidden bg-background">
