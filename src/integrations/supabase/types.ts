@@ -14,13 +14,125 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      places: {
+        Row: {
+          category: string
+          city: string
+          created_at: string
+          description: string
+          id: string
+          lat: number | null
+          lng: number | null
+          name: string
+          photo_url: string | null
+          user_id: string
+        }
+        Insert: {
+          category?: string
+          city?: string
+          created_at?: string
+          description?: string
+          id?: string
+          lat?: number | null
+          lng?: number | null
+          name: string
+          photo_url?: string | null
+          user_id: string
+        }
+        Update: {
+          category?: string
+          city?: string
+          created_at?: string
+          description?: string
+          id?: string
+          lat?: number | null
+          lng?: number | null
+          name?: string
+          photo_url?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          city: string
+          created_at: string
+          id: string
+          interests: string[]
+          name: string
+          photo_url: string | null
+          plan: string
+          updated_at: string
+          xp: number
+        }
+        Insert: {
+          city?: string
+          created_at?: string
+          id: string
+          interests?: string[]
+          name?: string
+          photo_url?: string | null
+          plan?: string
+          updated_at?: string
+          xp?: number
+        }
+        Update: {
+          city?: string
+          created_at?: string
+          id?: string
+          interests?: string[]
+          name?: string
+          photo_url?: string | null
+          plan?: string
+          updated_at?: string
+          xp?: number
+        }
+        Relationships: []
+      }
+      reviews: {
+        Row: {
+          comment: string
+          created_at: string
+          id: string
+          place_id: string
+          rating: number
+          user_id: string
+        }
+        Insert: {
+          comment?: string
+          created_at?: string
+          id?: string
+          place_id: string
+          rating: number
+          user_id: string
+        }
+        Update: {
+          comment?: string
+          created_at?: string
+          id?: string
+          place_id?: string
+          rating?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reviews_place_id_fkey"
+            columns: ["place_id"]
+            isOneToOne: false
+            referencedRelation: "places"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      add_xp: {
+        Args: { _amount: number; _user_id: string }
+        Returns: undefined
+      }
     }
     Enums: {
       [_ in never]: never
