@@ -1,11 +1,13 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useState } from "react";
-import { ArrowLeft, Check, Heart, Share2, Crown, Shield, Clock, Wallet, Compass, CalendarRange } from "lucide-react";
+import { ArrowLeft, Check, Heart, Share2, Crown, Shield, Clock, Wallet, Compass, CalendarRange, Pencil } from "lucide-react";
 import { places, safetyLabel, safetyColor, placePhotos } from "@/lib/data";
 import { useApp } from "@/lib/store";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { rowToPlace } from "@/lib/places";
+import { useAuth } from "@/lib/auth";
+import { EditPlaceSheet } from "@/components/EditPlaceSheet";
 
 export const Route = createFileRoute("/place/$id")({
   component: PlaceDetail,
@@ -22,10 +24,12 @@ function PlaceDetail() {
   const seed = places.find((p) => p.id === id);
   const { visited, toggleVisited, modoLocal, setModoLocal } = useApp();
   const [activePhoto, setActivePhoto] = useState(0);
+  const [editOpen, setEditOpen] = useState(false);
+  const { user } = useAuth();
 
   // Si no está en el seed, intentamos cargarlo desde Supabase (lugares creados por la comunidad)
   const remote = useQuery({
-    queryKey: ["place", id],
+    queryKey: ["place-row", id],
     enabled: !seed,
     queryFn: async () => {
       const { data, error } = await supabase
@@ -34,11 +38,14 @@ function PlaceDetail() {
         .eq("id", id)
         .maybeSingle();
       if (error) throw error;
-      return data ? rowToPlace(data) : null;
+      return data ?? null;
     },
   });
 
-  const place = seed ?? remote.data ?? null;
+  const remotePlace = remote.data ? rowToPlace(remote.data) : null;
+  const place = seed ?? remotePlace ?? null;
+  const isOwner = !!(user && remote.data && remote.data.user_id === user.id);
+
   if (!seed && remote.isLoading) {
     return (
       <div className="p-8 text-center text-sm text-muted-foreground">Cargando lugar…</div>
@@ -50,6 +57,7 @@ function PlaceDetail() {
   const gallery = [...(placePhotos[place.id] ?? []), place.image].filter(Boolean) as string[];
   const photos = gallery.length > 0 ? gallery : [place.image];
   const currentImg = photos[activePhoto] ?? place.image;
+
 
   return (
     <div className="relative h-full w-full overflow-y-auto no-scrollbar">
