@@ -804,6 +804,30 @@ function MapScreen() {
         </div>
       )}
 
+      {/* FAB — Agregar lugar (solo autenticados) */}
+      {user && mapReady && !selectedPlace && (
+        <button
+          type="button"
+          onClick={() => setAddOpen(true)}
+          aria-label="Agregar lugar"
+          className="absolute right-4 bottom-28 z-30 w-13 h-13 rounded-full btn-premium flex items-center justify-center shadow-floating active:scale-90 transition-transform"
+          style={{ width: 52, height: 52 }}
+        >
+          <Plus className="w-5 h-5" strokeWidth={2.5} />
+        </button>
+      )}
+
+      <AddPlaceSheet
+        open={addOpen}
+        onOpenChange={setAddOpen}
+        cityId={cityId}
+        getCenter={() => {
+          const c = mapRef.current?.getCenter();
+          return c ? { lat: c.lat, lng: c.lng } : null;
+        }}
+        userCoords={userCoords}
+      />
+
       <BottomNav />
     </div>
   );
