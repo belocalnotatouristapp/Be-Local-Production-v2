@@ -204,7 +204,15 @@ export function useUpdatePlace() {
         newPhotoUrl = pub.publicUrl;
       }
 
-      const update: Record<string, unknown> = {
+      const update: {
+        name: string;
+        description: string;
+        category: string;
+        city: string;
+        lat: number;
+        lng: number;
+        photo_url?: string;
+      } = {
         name: input.name.trim().slice(0, 80),
         description: input.description.trim().slice(0, 280),
         category: input.category,
@@ -213,6 +221,7 @@ export function useUpdatePlace() {
         lng: input.lng,
       };
       if (newPhotoUrl) update.photo_url = newPhotoUrl;
+
 
       const { data, error } = await supabase
         .from("places")
