@@ -72,6 +72,17 @@ function PlaceDetail() {
             <ArrowLeft className="w-4 h-4" />
           </Link>
           <div className="flex gap-2">
+            {isOwner && (
+              <button
+                type="button"
+                onClick={() => setEditOpen(true)}
+                aria-label="Editar lugar"
+                className="h-10 px-3 rounded-full glass flex items-center gap-1.5 text-xs font-semibold"
+              >
+                <Pencil className="w-3.5 h-3.5" />
+                Editar
+              </button>
+            )}
             <button className="w-10 h-10 rounded-full glass flex items-center justify-center">
               <Share2 className="w-4 h-4" />
             </button>
@@ -79,6 +90,7 @@ function PlaceDetail() {
               <Heart className="w-4 h-4" />
             </button>
           </div>
+
         </div>
 
         {place.exclusive && (
