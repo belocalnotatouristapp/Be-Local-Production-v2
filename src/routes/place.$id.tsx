@@ -287,7 +287,25 @@ function PlaceDetail() {
           </button>
         </div>
       </div>
+
+      {isOwner && remote.data && (
+        <EditPlaceSheet
+          open={editOpen}
+          onOpenChange={setEditOpen}
+          initial={{
+            id: remote.data.id,
+            name: remote.data.name,
+            description: remote.data.description ?? "",
+            category: remote.data.category,
+            city: remote.data.city,
+            lat: remote.data.lat,
+            lng: remote.data.lng,
+            photo_url: remote.data.photo_url,
+          }}
+        />
+      )}
     </div>
+
   );
 }
 
