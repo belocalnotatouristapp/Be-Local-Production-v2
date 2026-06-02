@@ -1,11 +1,13 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useState } from "react";
-import { ArrowLeft, Check, Heart, Share2, Crown, Shield, Clock, Wallet, Compass, CalendarRange } from "lucide-react";
+import { ArrowLeft, Check, Heart, Share2, Crown, Shield, Clock, Wallet, Compass, CalendarRange, Pencil } from "lucide-react";
 import { places, safetyLabel, safetyColor, placePhotos } from "@/lib/data";
 import { useApp } from "@/lib/store";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { rowToPlace } from "@/lib/places";
+import { useAuth } from "@/lib/auth";
+import { EditPlaceSheet } from "@/components/EditPlaceSheet";
 
 export const Route = createFileRoute("/place/$id")({
   component: PlaceDetail,
@@ -22,10 +24,12 @@ function PlaceDetail() {
   const seed = places.find((p) => p.id === id);
   const { visited, toggleVisited, modoLocal, setModoLocal } = useApp();
   const [activePhoto, setActivePhoto] = useState(0);
+  const [editOpen, setEditOpen] = useState(false);
+  const { user } = useAuth();
 
   // Si no está en el seed, intentamos cargarlo desde Supabase (lugares creados por la comunidad)
   const remote = useQuery({
-    queryKey: ["place", id],
+    queryKey: ["place-row", id],
     enabled: !seed,
     queryFn: async () => {
       const { data, error } = await supabase
@@ -34,11 +38,14 @@ function PlaceDetail() {
         .eq("id", id)
         .maybeSingle();
       if (error) throw error;
-      return data ? rowToPlace(data) : null;
+      return data ?? null;
     },
   });
 
-  const place = seed ?? remote.data ?? null;
+  const remotePlace = remote.data ? rowToPlace(remote.data) : null;
+  const place = seed ?? remotePlace ?? null;
+  const isOwner = !!(user && remote.data && remote.data.user_id === user.id);
+
   if (!seed && remote.isLoading) {
     return (
       <div className="p-8 text-center text-sm text-muted-foreground">Cargando lugar…</div>
@@ -50,6 +57,7 @@ function PlaceDetail() {
   const gallery = [...(placePhotos[place.id] ?? []), place.image].filter(Boolean) as string[];
   const photos = gallery.length > 0 ? gallery : [place.image];
   const currentImg = photos[activePhoto] ?? place.image;
+
 
   return (
     <div className="relative h-full w-full overflow-y-auto no-scrollbar">
@@ -64,6 +72,17 @@ function PlaceDetail() {
             <ArrowLeft className="w-4 h-4" />
           </Link>
           <div className="flex gap-2">
+            {isOwner && (
+              <button
+                type="button"
+                onClick={() => setEditOpen(true)}
+                aria-label="Editar lugar"
+                className="h-10 px-3 rounded-full glass flex items-center gap-1.5 text-xs font-semibold"
+              >
+                <Pencil className="w-3.5 h-3.5" />
+                Editar
+              </button>
+            )}
             <button className="w-10 h-10 rounded-full glass flex items-center justify-center">
               <Share2 className="w-4 h-4" />
             </button>
@@ -71,6 +90,7 @@ function PlaceDetail() {
               <Heart className="w-4 h-4" />
             </button>
           </div>
+
         </div>
 
         {place.exclusive && (
@@ -267,7 +287,25 @@ function PlaceDetail() {
           </button>
         </div>
       </div>
+
+      {isOwner && remote.data && (
+        <EditPlaceSheet
+          open={editOpen}
+          onOpenChange={setEditOpen}
+          initial={{
+            id: remote.data.id,
+            name: remote.data.name,
+            description: remote.data.description ?? "",
+            category: remote.data.category,
+            city: remote.data.city,
+            lat: remote.data.lat,
+            lng: remote.data.lng,
+            photo_url: remote.data.photo_url,
+          }}
+        />
+      )}
     </div>
+
   );
 }
 

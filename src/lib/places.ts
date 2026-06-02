@@ -150,3 +150,102 @@ export function useCreatePlace() {
     },
   });
 }
+
+export interface UpdatePlaceInput {
+  id: string;
+  name: string;
+  description: string;
+  category: CreateCategoryId;
+  city: string;
+  lat: number;
+  lng: number;
+  /** Foto nueva opcional. Si se proporciona, reemplaza la actual. */
+  file?: File | null;
+  /** URL pública actual, para limpiar el archivo previo si se sube uno nuevo. */
+  currentPhotoUrl?: string | null;
+}
+
+/** Extrae la ruta dentro del bucket "places" a partir de su URL pública. */
+function extractStoragePath(publicUrl: string): string | null {
+  const marker = "/storage/v1/object/public/places/";
+  const i = publicUrl.indexOf(marker);
+  if (i === -1) return null;
+  return publicUrl.slice(i + marker.length);
+}
+
+export function useUpdatePlace() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: UpdatePlaceInput) => {
+      const { data: u, error: authErr } = await supabase.auth.getUser();
+      if (authErr || !u.user) {
+        throw new Error("Inicia sesión para editar el lugar.");
+      }
+      const userId = u.user.id;
+
+      let newPhotoUrl: string | undefined;
+      if (input.file) {
+        if (input.file.size > MAX_BYTES) {
+          throw new Error("La imagen no puede pesar más de 5 MB.");
+        }
+        if (!ALLOWED_TYPES.includes(input.file.type)) {
+          throw new Error("Formato no soportado. Usa JPG, PNG o WebP.");
+        }
+        const ext = input.file.name.split(".").pop()?.toLowerCase() || "jpg";
+        const path = `${userId}/${crypto.randomUUID()}.${ext}`;
+        const { error: upErr } = await supabase.storage
+          .from("places")
+          .upload(path, input.file, {
+            contentType: input.file.type,
+            upsert: false,
+          });
+        if (upErr) throw new Error(upErr.message);
+        const { data: pub } = supabase.storage.from("places").getPublicUrl(path);
+        newPhotoUrl = pub.publicUrl;
+      }
+
+      const update: {
+        name: string;
+        description: string;
+        category: string;
+        city: string;
+        lat: number;
+        lng: number;
+        photo_url?: string;
+      } = {
+        name: input.name.trim().slice(0, 80),
+        description: input.description.trim().slice(0, 280),
+        category: input.category,
+        city: input.city,
+        lat: input.lat,
+        lng: input.lng,
+      };
+      if (newPhotoUrl) update.photo_url = newPhotoUrl;
+
+
+      const { data, error } = await supabase
+        .from("places")
+        .update(update)
+        .eq("id", input.id)
+        .eq("user_id", userId)
+        .select()
+        .single();
+      if (error) throw new Error(error.message);
+
+      // Limpieza best-effort de la foto anterior
+      if (newPhotoUrl && input.currentPhotoUrl) {
+        const oldPath = extractStoragePath(input.currentPhotoUrl);
+        if (oldPath) {
+          await supabase.storage.from("places").remove([oldPath]).catch(() => {});
+        }
+      }
+      return data;
+    },
+    onSuccess: (_data, vars) => {
+      qc.invalidateQueries({ queryKey: ["places", vars.city] });
+      qc.invalidateQueries({ queryKey: ["place", vars.id] });
+      qc.invalidateQueries({ queryKey: ["place-row", vars.id] });
+    },
+  });
+}
+
