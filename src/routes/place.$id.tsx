@@ -3,6 +3,9 @@ import { useState } from "react";
 import { ArrowLeft, Check, Heart, Share2, Crown, Shield, Clock, Wallet, Compass, CalendarRange } from "lucide-react";
 import { places, safetyLabel, safetyColor, placePhotos } from "@/lib/data";
 import { useApp } from "@/lib/store";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { rowToPlace } from "@/lib/places";
 
 export const Route = createFileRoute("/place/$id")({
   component: PlaceDetail,
@@ -16,10 +19,31 @@ export const Route = createFileRoute("/place/$id")({
 
 function PlaceDetail() {
   const { id } = Route.useParams();
-  const place = places.find((p) => p.id === id);
+  const seed = places.find((p) => p.id === id);
   const { visited, toggleVisited, modoLocal, setModoLocal } = useApp();
   const [activePhoto, setActivePhoto] = useState(0);
 
+  // Si no está en el seed, intentamos cargarlo desde Supabase (lugares creados por la comunidad)
+  const remote = useQuery({
+    queryKey: ["place", id],
+    enabled: !seed,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("places")
+        .select("*")
+        .eq("id", id)
+        .maybeSingle();
+      if (error) throw error;
+      return data ? rowToPlace(data) : null;
+    },
+  });
+
+  const place = seed ?? remote.data ?? null;
+  if (!seed && remote.isLoading) {
+    return (
+      <div className="p-8 text-center text-sm text-muted-foreground">Cargando lugar…</div>
+    );
+  }
   if (!place) throw notFound();
   const isVisited = visited.has(place.id);
   const ins = place.insight;
