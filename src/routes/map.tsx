@@ -47,6 +47,7 @@ function MapScreen() {
   const [onlySafe, setOnlySafe] = useState(false);
   const [quickFilter, setQuickFilter] = useState<QuickFilter | null>(null);
   const [filterOpen, setFilterOpen] = useState(false);
+  const [addOpen, setAddOpen] = useState(false);
 
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
