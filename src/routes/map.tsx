@@ -2,10 +2,9 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState, useRef, useEffect } from "react";
 import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
-import { Search, SlidersHorizontal, Sun, Moon, Check, Crown, MapPin, Locate, Sparkles, Star, ShieldCheck, X } from "lucide-react";
+import { Search, SlidersHorizontal, Sun, Moon, Check, Crown, MapPin, Locate, Sparkles, Star, ShieldCheck, X, Plus, Camera, Loader2 } from "lucide-react";
 import {
-  places,
-  
+  places as seedPlaces,
   distanceKm,
   chihuahuaBounds,
 } from "@/lib/data";
@@ -17,6 +16,10 @@ import { CITIES, nearestCity, type CityId, type CityPalette } from "@/lib/cityTh
 import { logMapEvent } from "@/lib/mapTelemetry";
 import { INTENTS, INTENT_BY_ID, matchPlacesForIntent, type IntentId } from "@/lib/intents";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { CREATE_CATEGORIES, useCreatePlace, useUserPlaces, type CreateCategoryId } from "@/lib/places";
+import { useAuth } from "@/lib/auth";
+import { toast } from "sonner";
 
 /** Perímetro del radar local (km) alrededor del centro de la ciudad activa */
 const RADAR_RADIUS_KM = 60;
