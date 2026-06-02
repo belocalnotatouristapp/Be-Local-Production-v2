@@ -55,11 +55,15 @@ function MapScreen() {
 
   const city = CITIES[cityId];
   const palette: CityPalette = isNight ? city.palette.night : city.palette.day;
-  const selectedPlace = places.find((p) => p.id === selected);
+  // Auth + lugares creados por la comunidad (Supabase)
+  const { user } = useAuth();
+  const userPlacesQuery = useUserPlaces(cityId);
+  const allPlaces = [...(userPlacesQuery.data ?? []), ...seedPlaces];
 
+  const selectedPlace = allPlaces.find((p) => p.id === selected);
 
   // Solo lugares dentro del perímetro del radar de la ciudad activa
-  const basePlaces = places
+  const basePlaces = allPlaces
     .filter((p) => !!p.coords)
     .filter((p) => distanceKm(p.coords!, city.center) <= RADAR_RADIUS_KM)
     .map((p) => ({
