@@ -16,6 +16,7 @@ export type Database = {
     Tables: {
       places: {
         Row: {
+          budget: string
           category: string
           city: string
           created_at: string
@@ -25,9 +26,11 @@ export type Database = {
           lng: number | null
           name: string
           photo_url: string | null
+          safety: string[]
           user_id: string
         }
         Insert: {
+          budget?: string
           category?: string
           city?: string
           created_at?: string
@@ -37,9 +40,11 @@ export type Database = {
           lng?: number | null
           name: string
           photo_url?: string | null
+          safety?: string[]
           user_id: string
         }
         Update: {
+          budget?: string
           category?: string
           city?: string
           created_at?: string
@@ -49,6 +54,7 @@ export type Database = {
           lng?: number | null
           name?: string
           photo_url?: string | null
+          safety?: string[]
           user_id?: string
         }
         Relationships: []
