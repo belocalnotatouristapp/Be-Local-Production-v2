@@ -1,12 +1,14 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
-import { Settings, Crown, Heart, Bell, LogOut, ChevronRight, Check, MapPin } from "lucide-react";
+import { Settings, Crown, Heart, Bell, LogOut, ChevronRight, Check, MapPin, Sparkles } from "lucide-react";
 import { UserAvatar } from "@/components/UserAvatar";
 import { BottomNav } from "@/components/BottomNav";
 import { useApp } from "@/lib/store";
 import { places, planLabel } from "@/lib/data";
 import { supabase } from "@/integrations/supabase/client";
 import { signOut } from "@/lib/auth";
+import { useAuth } from "@/lib/auth";
+import { useProfileCounts } from "@/lib/places";
 import heroLaX from "@/assets/profile-hero-lax.jpg";
 
 export const Route = createFileRoute("/profile")({
@@ -16,6 +18,8 @@ export const Route = createFileRoute("/profile")({
 function Profile() {
   const navigate = useNavigate();
   const { profile, plan, visited, updateProfile, setPlan, setAuthed } = useApp();
+  const { user } = useAuth();
+  const counts = useProfileCounts(user?.id);
   const visitedPlaces = places.filter((p) => visited.has(p.id));
 
   useEffect(() => {
@@ -99,8 +103,8 @@ function Profile() {
           </div>
           <div className="pb-3 flex-1">
             <h1 className="text-2xl font-bold tracking-tight">{profile.name}</h1>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              {profile.age} años · Local desde 2024
+            <p className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1.5">
+              <Sparkles className="w-3 h-3 text-primary" /> Local Be Local
             </p>
           </div>
         </div>
@@ -126,11 +130,11 @@ function Profile() {
           </div>
         </Link>
 
-        {/* Stats */}
+        {/* Stats reales (Supabase) */}
         <div className="grid grid-cols-3 gap-3 mt-4">
-          <Stat value={visitedPlaces.length} label="Visitados" />
+          <Stat value={counts.data?.places ?? 0} label="Lugares" />
           <Stat value={profile.interests.length} label="Intereses" />
-          <Stat value={28} label="Reseñas" />
+          <Stat value={counts.data?.reviews ?? 0} label="Reseñas" />
         </div>
 
         {/* Interests */}

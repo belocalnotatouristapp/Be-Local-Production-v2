@@ -13,7 +13,7 @@ export type Category =
   | "comida"
   | "cena"
   | "hospedaje"
-  | "turistico"
+  | "cultural"
   | "entretenimiento"
   | "transporte";
 export type Plan = "adventurer" | "enjoy" | "executive";
@@ -225,7 +225,7 @@ export const places: Place[] = [
     id: "6",
     city: "juarez",
     name: "Museo de la Revolución",
-    category: "turistico",
+    category: "cultural",
     categoryLabel: "Museo y cultura",
     budget: "bajo",
     safety: "segura",
@@ -259,7 +259,7 @@ export const places: Place[] = [
     id: "jz-samalayuca",
     city: "juarez",
     name: "Dunas de Samalayuca",
-    category: "turistico",
+    category: "cultural",
     categoryLabel: "Paisaje natural · dunas",
     budget: "bajo",
     safety: "semi",
@@ -301,7 +301,7 @@ export const places: Place[] = [
     id: "chih-catedral",
     city: "juarez",
     name: "Catedral de Chihuahua",
-    category: "turistico",
+    category: "cultural",
     categoryLabel: "Patrimonio barroco",
     budget: "bajo",
     safety: "segura",
@@ -338,7 +338,7 @@ export const places: Place[] = [
     id: "chih-creel",
     city: "juarez",
     name: "Creel · Pueblo Mágico",
-    category: "turistico",
+    category: "cultural",
     categoryLabel: "Sierra Tarahumara",
     budget: "medio",
     safety: "segura",
@@ -375,7 +375,7 @@ export const places: Place[] = [
     id: "chih-barrancas",
     city: "juarez",
     name: "Barrancas del Cobre",
-    category: "turistico",
+    category: "cultural",
     categoryLabel: "Cañón natural · Chepe",
     budget: "alto",
     safety: "segura",
@@ -414,7 +414,7 @@ export const places: Place[] = [
     id: "chih-basaseachi",
     city: "juarez",
     name: "Cascada de Basaseachi",
-    category: "turistico",
+    category: "cultural",
     categoryLabel: "Cascada · 246 m",
     budget: "bajo",
     safety: "semi",
@@ -450,7 +450,7 @@ export const places: Place[] = [
     id: "chih-paquime",
     city: "juarez",
     name: "Zona Arqueológica de Paquimé",
-    category: "turistico",
+    category: "cultural",
     categoryLabel: "Patrimonio UNESCO",
     budget: "bajo",
     safety: "segura",
@@ -581,7 +581,7 @@ export const places: Place[] = [
     id: "rc4",
     city: "real",
     name: "Túnel Ogarrio",
-    category: "turistico",
+    category: "cultural",
     categoryLabel: "Acceso histórico",
     budget: "bajo",
     safety: "segura",
@@ -610,7 +610,7 @@ export const places: Place[] = [
     id: "rc5",
     city: "real",
     name: "Mirador del Quemado",
-    category: "turistico",
+    category: "cultural",
     categoryLabel: "Mirador del altiplano",
     budget: "bajo",
     safety: "segura",
@@ -683,7 +683,7 @@ export const categories: { id: Category; label: string; icon: string }[] = [
   { id: "comida", label: "Comida", icon: "🍽️" },
   { id: "cena", label: "Cena", icon: "🌙" },
   { id: "hospedaje", label: "Hospedaje", icon: "🏨" },
-  { id: "turistico", label: "Cultural", icon: "🏛️" },
+  { id: "cultural", label: "Cultural", icon: "🏛️" },
   { id: "entretenimiento", label: "Entretenimiento", icon: "🎶" },
   { id: "transporte", label: "Transporte", icon: "🚙" },
 ];

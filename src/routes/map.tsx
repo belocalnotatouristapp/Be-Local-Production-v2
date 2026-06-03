@@ -2,12 +2,8 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState, useRef, useEffect } from "react";
 import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
-import { Search, SlidersHorizontal, Sun, Moon, Check, Crown, MapPin, Locate, Sparkles, Star, ShieldCheck, X, Plus, Camera, Loader2 } from "lucide-react";
-import {
-  places as seedPlaces,
-  distanceKm,
-  chihuahuaBounds,
-} from "@/lib/data";
+import { Search, SlidersHorizontal, Sun, Moon, Check, Crown, MapPin, Locate, Sparkles, Star, ShieldCheck, X, Camera, Loader2 } from "lucide-react";
+import { distanceKm, chihuahuaBounds } from "@/lib/data";
 import { useApp } from "@/lib/store";
 import { UserAvatar } from "@/components/UserAvatar";
 import { BottomNav } from "@/components/BottomNav";
@@ -17,7 +13,17 @@ import { logMapEvent } from "@/lib/mapTelemetry";
 import { INTENTS, INTENT_BY_ID, matchPlacesForIntent, type IntentId } from "@/lib/intents";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { CREATE_CATEGORIES, useCreatePlace, useUserPlaces, type CreateCategoryId } from "@/lib/places";
+import {
+  CREATE_CATEGORIES,
+  BUDGET_OPTIONS,
+  SAFETY_TAGS,
+  useCreatePlace,
+  useUserPlaces,
+  categoryGlow,
+  type CreateCategoryId,
+  type BudgetId,
+  type SafetyTag,
+} from "@/lib/places";
 import { useAuth } from "@/lib/auth";
 import { toast } from "sonner";
 
@@ -48,6 +54,7 @@ function MapScreen() {
   const [quickFilter, setQuickFilter] = useState<QuickFilter | null>(null);
   const [filterOpen, setFilterOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
+  const [pendingCoords, setPendingCoords] = useState<{ lat: number; lng: number } | null>(null);
 
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
@@ -59,7 +66,7 @@ function MapScreen() {
   // Auth + lugares creados por la comunidad (Supabase)
   const { user } = useAuth();
   const userPlacesQuery = useUserPlaces(cityId);
-  const allPlaces = [...(userPlacesQuery.data ?? []), ...seedPlaces];
+  const allPlaces = userPlacesQuery.data ?? [];
 
   const selectedPlace = allPlaces.find((p) => p.id === selected);
 
@@ -137,10 +144,7 @@ function MapScreen() {
         zoom: 5.2,
         minZoom: 4.5,
         maxZoom: 16,
-        maxBounds: [
-          [chihuahuaBounds[0] - 1.5, chihuahuaBounds[1] - 1.5],
-          [chihuahuaBounds[2] + 1.5, chihuahuaBounds[3] + 1.5],
-        ],
+        // Sin maxBounds: el GPS real del usuario puede estar fuera de Chihuahua.
         attributionControl: false,
         logoPosition: "bottom-left",
       });
@@ -180,15 +184,9 @@ function MapScreen() {
       setSlowLoad(false);
       const loadMs = performance.now() - initStart;
       logMapEvent("map:load", { loadMs: Math.round(loadMs) });
-      // Cinematic settle on the active city
-      map.flyTo({
-        center: [city.center.lng, city.center.lat],
-        zoom: city.zoom,
-        speed: 0.9,
-        curve: 1.6,
-      });
 
-      // Apply Be Local city-identity theming
+      // GPS-first centering: si ya tenemos GPS lo usamos sin vuelo cinemático.
+      // Si no, esperamos en el centro neutro (no forzamos flyTo a otra ciudad).
       try {
         applyBeLocalTheme(map, palette);
       } catch (err) {
@@ -258,29 +256,22 @@ function MapScreen() {
     map.once("style.load", onStyle);
   }, [isNight, mapReady, palette]);
 
-  // Cinematic city change — flyTo, swap palette, mark unlocked.
+  // Cambio de tema al cambiar de ciudad — SIN vuelo cinemático automático.
+  // El vuelo solo ocurre por interacción explícita (intent o locateMe).
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapReady) return;
     setWarpKey((k) => k + 1);
     unlockCity(cityId);
     logMapEvent("user:city_change", { cityId });
-    map.flyTo({
-      center: [city.center.lng, city.center.lat],
-      zoom: city.zoom,
-      speed: 1.0,
-      curve: 1.6,
-      essential: true,
-    });
-    // Re-tint without reloading the style (cheaper than setStyle)
     try {
       applyBeLocalTheme(map, palette);
     } catch {
       // ignore
     }
-  }, [cityId, mapReady, city, palette]);
+  }, [cityId, mapReady, palette, unlockCity]);
 
-  // Auto-fly to the best match when an intention is activated
+  // Vuelo a la mejor coincidencia cuando se activa una intención
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapReady || !intent || !topMatch?.coords) return;
@@ -293,18 +284,81 @@ function MapScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [intent, mapReady]);
 
-  // Auto-detect nearest city from geolocation (one-shot when coords first appear)
-  const autoDetectedRef = useRef(false);
+  // GPS real al arrancar: centra (sin vuelo cinemático) en la ubicación del usuario.
+  // Solo una vez, cuando el GPS llega por primera vez después de cargar el mapa.
+  const gpsCenteredRef = useRef(false);
   useEffect(() => {
-    if (!userCoords || autoDetectedRef.current) return;
-    autoDetectedRef.current = true;
+    const map = mapRef.current;
+    if (!map || !mapReady || !userCoords || gpsCenteredRef.current) return;
+    gpsCenteredRef.current = true;
+    logMapEvent("user:gps_initial_center", { lat: userCoords.lat, lng: userCoords.lng });
+    map.jumpTo({ center: [userCoords.lng, userCoords.lat], zoom: 13 });
+    // Tematizar según la ciudad más cercana (sin moverse después).
     const detected = nearestCity(userCoords);
-    if (detected !== cityId) {
-      logMapEvent("user:city_autodetect", { detected });
-      setCityId(detected);
-    }
+    if (detected !== cityId) setCityId(detected);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [userCoords]);
+  }, [userCoords, mapReady]);
+
+  // Tap simple selecciona coords pendientes; doble tap abre el sheet en esas coords.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady) return;
+    let clickTimer: ReturnType<typeof setTimeout> | null = null;
+    const onSingle = (e: mapboxgl.MapMouseEvent) => {
+      const c = { lat: e.lngLat.lat, lng: e.lngLat.lng };
+      if (clickTimer) clearTimeout(clickTimer);
+      clickTimer = setTimeout(() => {
+        if (!user) return;
+        setPendingCoords(c);
+      }, 280);
+    };
+    const onDouble = (e: mapboxgl.MapMouseEvent) => {
+      if (clickTimer) {
+        clearTimeout(clickTimer);
+        clickTimer = null;
+      }
+      e.preventDefault?.();
+      if (!user) {
+        toast.error("Inicia sesión para agregar un lugar");
+        return;
+      }
+      const c = { lat: e.lngLat.lat, lng: e.lngLat.lng };
+      setPendingCoords(c);
+      setAddOpen(true);
+    };
+    map.on("click", onSingle);
+    map.on("dblclick", onDouble);
+    map.doubleClickZoom.disable();
+    return () => {
+      map.off("click", onSingle);
+      map.off("dblclick", onDouble);
+      if (clickTimer) clearTimeout(clickTimer);
+    };
+  }, [mapReady, user]);
+
+  // Marker temporal de coords pendientes
+  const pendingMarkerRef = useRef<mapboxgl.Marker | null>(null);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady) return;
+    pendingMarkerRef.current?.remove();
+    pendingMarkerRef.current = null;
+    if (!pendingCoords) return;
+    const el = document.createElement("div");
+    el.style.cssText = `
+      width:18px;height:18px;border-radius:9999px;
+      background:var(--primary);
+      box-shadow:0 0 0 4px rgba(255,122,69,0.30), 0 0 0 2px var(--background);
+      animation:pulse-ring 1.6s infinite;
+    `;
+    pendingMarkerRef.current = new mapboxgl.Marker({ element: el })
+      .setLngLat([pendingCoords.lng, pendingCoords.lat])
+      .addTo(map);
+    return () => {
+      pendingMarkerRef.current?.remove();
+      pendingMarkerRef.current = null;
+    };
+  }, [pendingCoords, mapReady]);
 
   // Render place markers
   useEffect(() => {
@@ -327,11 +381,7 @@ function MapScreen() {
       `;
       const isVisited = visited.has(p.id);
       const isSel = selected === p.id;
-      const ringColor = isSel
-        ? "var(--primary)"
-        : p.isRecommended
-          ? "var(--accent)"
-          : "rgba(255,255,255,0.85)";
+      const ringColor = isSel ? "var(--primary)" : categoryGlow(p.category);
       el.innerHTML = `
         <div style="position:relative;width:100%;height:100%;">
           ${p.isRecommended ? `<span style="position:absolute;inset:-4px;border-radius:9999px;background:var(--primary);opacity:.35;animation:pulse-ring 2s infinite;"></span>` : ""}
@@ -804,29 +854,25 @@ function MapScreen() {
         </div>
       )}
 
-      {/* FAB — Agregar lugar (solo autenticados) */}
-      {user && mapReady && !selectedPlace && (
-        <button
-          type="button"
-          onClick={() => setAddOpen(true)}
-          aria-label="Agregar lugar"
-          className="absolute right-4 bottom-28 z-30 w-13 h-13 rounded-full btn-premium flex items-center justify-center shadow-floating active:scale-90 transition-transform"
-          style={{ width: 52, height: 52 }}
-        >
-          <Plus className="w-5 h-5" strokeWidth={2.5} />
-        </button>
+      {/* Hint de creación por gestos (solo autenticados, sin clutter visual) */}
+      {user && mapReady && !selectedPlace && !addOpen && !pendingCoords && (
+        <div className="absolute left-4 right-4 bottom-44 z-20 pointer-events-none flex justify-center">
+          <div className="glass rounded-full px-3 py-1 text-[10.5px] text-muted-foreground">
+            Toca un punto · doble toque para agregar lugar
+          </div>
+        </div>
       )}
 
       <AddPlaceSheet
         open={addOpen}
-        onOpenChange={setAddOpen}
-        cityId={cityId}
-        getCenter={() => {
-          const c = mapRef.current?.getCenter();
-          return c ? { lat: c.lat, lng: c.lng } : null;
+        onOpenChange={(v) => {
+          setAddOpen(v);
+          if (!v) setPendingCoords(null);
         }}
-        userCoords={userCoords}
+        cityId={cityId}
+        coords={pendingCoords}
       />
+
 
       <BottomNav />
     </div>
@@ -926,56 +972,55 @@ function AddPlaceSheet({
   open,
   onOpenChange,
   cityId,
-  getCenter,
-  userCoords,
+  coords,
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
   cityId: CityId;
-  getCenter: () => { lat: number; lng: number } | null;
-  userCoords: { lat: number; lng: number } | null;
+  coords: { lat: number; lng: number } | null;
 }) {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [category, setCategory] = useState<CreateCategoryId>("comida");
+  const [budget, setBudget] = useState<BudgetId>("bajo");
+  const [safety, setSafety] = useState<SafetyTag[]>([]);
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
-  const [useGps, setUseGps] = useState(false);
   const createPlace = useCreatePlace();
 
   useEffect(() => {
-    if (!file) {
-      setPreview(null);
-      return;
-    }
+    if (!file) return setPreview(null);
     const url = URL.createObjectURL(file);
     setPreview(url);
     return () => URL.revokeObjectURL(url);
   }, [file]);
 
-  // Reset al abrir
   useEffect(() => {
     if (!open) {
       setName("");
       setDescription("");
       setCategory("comida");
+      setBudget("bajo");
+      setSafety([]);
       setFile(null);
-      setUseGps(false);
     }
   }, [open]);
+
+  const toggleSafety = (id: SafetyTag) =>
+    setSafety((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return toast.error("Ponle un nombre al lugar");
     if (!file) return toast.error("Agrega una foto del lugar");
-    const coords = useGps && userCoords ? userCoords : getCenter();
-    if (!coords) return toast.error("No se pudo determinar la ubicación");
-
+    if (!coords) return toast.error("Selecciona la ubicación tocando el mapa");
     try {
       await createPlace.mutateAsync({
         name,
         description,
         category,
+        budget,
+        safety,
         city: cityId,
         lat: coords.lat,
         lng: coords.lng,
@@ -990,10 +1035,7 @@ function AddPlaceSheet({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side="bottom"
-        className="rounded-t-3xl border-t border-white/10 glass-strong p-0 max-h-[92vh] overflow-y-auto"
-      >
+      <SheetContent side="bottom" className="rounded-t-3xl border-t border-white/10 glass-strong p-0 max-h-[92vh] overflow-y-auto">
         <form onSubmit={handleSubmit} className="p-5 pb-[max(env(safe-area-inset-bottom),1.5rem)]">
           <SheetHeader className="text-left mb-4">
             <SheetTitle className="text-lg">Agregar lugar</SheetTitle>
@@ -1002,11 +1044,8 @@ function AddPlaceSheet({
             </p>
           </SheetHeader>
 
-          {/* Foto */}
           <label className="block mb-4">
-            <span className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">
-              Foto
-            </span>
+            <span className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">Foto</span>
             <div className="mt-1.5 relative rounded-2xl overflow-hidden border border-white/10 aspect-[16/10] bg-card flex items-center justify-center cursor-pointer">
               {preview ? (
                 <img src={preview} alt="" className="w-full h-full object-cover" />
@@ -1016,121 +1055,79 @@ function AddPlaceSheet({
                   Toca para elegir foto
                 </div>
               )}
-              <input
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
+              <input type="file" accept="image/jpeg,image/png,image/webp"
                 onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-                className="absolute inset-0 opacity-0 cursor-pointer"
-              />
+                className="absolute inset-0 opacity-0 cursor-pointer" />
             </div>
           </label>
 
-          {/* Nombre */}
           <label className="block mb-3">
-            <span className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">
-              Nombre
-            </span>
-            <input
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              maxLength={80}
-              placeholder="Ej. Tacos Don Memo"
-              className="mt-1.5 w-full bg-card border border-white/10 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-primary/60"
-            />
+            <span className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">Nombre</span>
+            <input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} placeholder="Ej. Tacos Don Memo"
+              className="mt-1.5 w-full bg-card border border-white/10 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-primary/60" />
           </label>
 
-          {/* Descripción */}
           <label className="block mb-3">
-            <span className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">
-              Descripción
-            </span>
-            <textarea
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              maxLength={280}
-              rows={3}
-              placeholder="¿Por qué vale la pena?"
-              className="mt-1.5 w-full bg-card border border-white/10 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-primary/60 resize-none"
-            />
-            <span className="text-[10px] text-muted-foreground">
-              {description.length}/280
-            </span>
+            <span className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">Descripción</span>
+            <textarea value={description} onChange={(e) => setDescription(e.target.value)} maxLength={280} rows={3} placeholder="¿Por qué vale la pena?"
+              className="mt-1.5 w-full bg-card border border-white/10 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-primary/60 resize-none" />
+            <span className="text-[10px] text-muted-foreground">{description.length}/280</span>
           </label>
 
-          {/* Categoría */}
           <div className="mb-4">
-            <span className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">
-              Categoría
-            </span>
+            <span className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">Categoría</span>
             <div className="mt-1.5 flex flex-wrap gap-1.5">
-              {CREATE_CATEGORIES.map((c) => {
-                const active = category === c.id;
+              {CREATE_CATEGORIES.map((c) => (
+                <button key={c.id} type="button" onClick={() => setCategory(c.id)}
+                  className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all ${category === c.id ? "bg-primary text-primary-foreground" : "bg-card border border-white/10 text-muted-foreground"}`}>
+                  {c.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="mb-4">
+            <span className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">Presupuesto</span>
+            <div className="mt-1.5 flex flex-wrap gap-1.5">
+              {BUDGET_OPTIONS.map((b) => (
+                <button key={b.id} type="button" onClick={() => setBudget(b.id)}
+                  className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all ${budget === b.id ? "bg-primary text-primary-foreground" : "bg-card border border-white/10 text-muted-foreground"}`}>
+                  {b.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="mb-4">
+            <span className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">Seguridad</span>
+            <div className="mt-1.5 flex flex-wrap gap-1.5">
+              {SAFETY_TAGS.map((s) => {
+                const active = safety.includes(s.id);
                 return (
-                  <button
-                    key={c.id}
-                    type="button"
-                    onClick={() => setCategory(c.id)}
-                    className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all ${
-                      active
-                        ? "bg-primary text-primary-foreground"
-                        : "bg-card border border-white/10 text-muted-foreground"
-                    }`}
-                  >
-                    {c.label}
+                  <button key={s.id} type="button" onClick={() => toggleSafety(s.id)}
+                    className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all ${active ? "bg-accent text-accent-foreground" : "bg-card border border-white/10 text-muted-foreground"}`}>
+                    {s.label}
                   </button>
                 );
               })}
             </div>
           </div>
 
-          {/* Ubicación */}
-          <div className="mb-5">
-            <span className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">
-              Ubicación
+          <div className="mb-5 rounded-xl px-3.5 py-2.5 bg-card border border-white/10 flex items-center gap-2 text-xs">
+            <Locate className="w-3.5 h-3.5 text-primary" />
+            <span className="text-muted-foreground">Ubicación seleccionada:</span>
+            <span className="font-semibold">
+              {coords ? `${coords.lat.toFixed(4)}, ${coords.lng.toFixed(4)}` : "Toca el mapa primero"}
             </span>
-            <button
-              type="button"
-              onClick={() => setUseGps(!useGps)}
-              aria-pressed={useGps}
-              disabled={!userCoords}
-              className={`mt-1.5 w-full flex items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors disabled:opacity-50 ${
-                useGps
-                  ? "bg-primary/15 text-primary border border-primary/30"
-                  : "bg-card border border-white/10 text-foreground/85"
-              }`}
-            >
-              <span className="flex items-center gap-2">
-                <Locate className="w-4 h-4" />
-                {useGps
-                  ? "Usar mi ubicación GPS"
-                  : userCoords
-                    ? "Usar mi ubicación GPS"
-                    : "GPS no disponible"}
-              </span>
-              <span className="text-[10px] text-muted-foreground">
-                {useGps ? "Activado" : "Usar centro del mapa"}
-              </span>
-            </button>
-            <p className="text-[10px] text-muted-foreground mt-1.5">
-              {useGps && userCoords
-                ? `Lat ${userCoords.lat.toFixed(4)}, Lng ${userCoords.lng.toFixed(4)}`
-                : "Centra el mapa en el lugar antes de guardar."}
-            </p>
           </div>
 
           <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={() => onOpenChange(false)}
-              className="flex-1 py-3 rounded-full bg-card border border-white/10 text-sm font-semibold"
-            >
+            <button type="button" onClick={() => onOpenChange(false)}
+              className="flex-1 py-3 rounded-full bg-card border border-white/10 text-sm font-semibold">
               Cancelar
             </button>
-            <button
-              type="submit"
-              disabled={createPlace.isPending}
-              className="flex-1 btn-premium py-3 rounded-full text-sm font-semibold flex items-center justify-center gap-2 disabled:opacity-60"
-            >
+            <button type="submit" disabled={createPlace.isPending}
+              className="flex-1 btn-premium py-3 rounded-full text-sm font-semibold flex items-center justify-center gap-2 disabled:opacity-60">
               {createPlace.isPending && <Loader2 className="w-4 h-4 animate-spin" />}
               {createPlace.isPending ? "Guardando…" : "Guardar lugar"}
             </button>

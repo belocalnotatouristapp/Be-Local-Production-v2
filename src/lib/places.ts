@@ -1,66 +1,69 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
-import type { Place } from "@/lib/data";
+import type { Place, Category } from "@/lib/data";
 
-/**
- * Categorías disponibles al crear un lugar desde el mapa.
- * Se mapean a las categorías internas del prototipo para mantener compatibilidad
- * con marcadores, filtros e iconografía existente.
- */
+/** Las 7 categorías oficiales de Be Local (matchean el CHECK en Supabase). */
 export const CREATE_CATEGORIES = [
+  { id: "desayuno", label: "Desayuno" },
   { id: "comida", label: "Comida" },
-  { id: "cafe", label: "Café" },
-  { id: "cultura", label: "Cultura" },
-  { id: "noche", label: "Vida nocturna" },
-  { id: "naturaleza", label: "Naturaleza" },
-  { id: "otro", label: "Otro" },
+  { id: "cena", label: "Cena" },
+  { id: "hospedaje", label: "Hospedaje" },
+  { id: "cultural", label: "Cultural" },
+  { id: "entretenimiento", label: "Entretenimiento" },
+  { id: "transporte", label: "Transporte" },
 ] as const;
 
 export type CreateCategoryId = (typeof CREATE_CATEGORIES)[number]["id"];
 
-const CATEGORY_META: Record<
-  string,
-  { label: string; cat: Place["category"] }
-> = {
-  comida: { label: "Comida local", cat: "comida" },
-  cafe: { label: "Café de especialidad", cat: "desayuno" },
-  cultura: { label: "Cultura", cat: "turistico" },
-  noche: { label: "Vida nocturna", cat: "entretenimiento" },
-  naturaleza: { label: "Naturaleza", cat: "turistico" },
-  otro: { label: "Lugar local", cat: "turistico" },
+export const BUDGET_OPTIONS = [
+  { id: "bajo", label: "Bajo presupuesto" },
+  { id: "alto", label: "Alto presupuesto" },
+] as const;
+export type BudgetId = (typeof BUDGET_OPTIONS)[number]["id"];
+
+export const SAFETY_TAGS = [
+  { id: "segura", label: "Zona segura" },
+  { id: "variacion_precios", label: "Variación de precios" },
+  { id: "baja_afluencia", label: "Baja afluencia" },
+] as const;
+export type SafetyTag = (typeof SAFETY_TAGS)[number]["id"];
+
+const CATEGORY_LABEL: Record<CreateCategoryId, string> = {
+  desayuno: "Desayuno",
+  comida: "Comida",
+  cena: "Cena",
+  hospedaje: "Hospedaje",
+  cultural: "Cultural",
+  entretenimiento: "Entretenimiento",
+  transporte: "Transporte",
 };
 
 /** Convierte una fila de Supabase al shape de Place que usa la UI. */
 export function rowToPlace(row: Tables<"places">): Place {
-  const meta = CATEGORY_META[row.category] ?? CATEGORY_META.otro;
+  const cat = (CATEGORY_LABEL[row.category as CreateCategoryId] ? row.category : "comida") as Category;
+  const safetyArr = (row.safety ?? []) as SafetyTag[];
   return {
     id: row.id,
     city: "juarez",
     name: row.name,
-    category: meta.cat,
-    categoryLabel: meta.label,
-    budget: "medio",
-    safety: "segura",
+    category: cat,
+    categoryLabel: CATEGORY_LABEL[cat as CreateCategoryId] ?? "Lugar local",
+    budget: (row.budget === "alto" ? "alto" : "bajo"),
+    safety: safetyArr.includes("segura") ? "segura" : safetyArr.includes("baja_afluencia") ? "insegura" : "semi",
     description: row.description || "",
     image: row.photo_url || "",
     area: row.city,
     position: { x: 50, y: 50 },
-    coords:
-      row.lat != null && row.lng != null
-        ? { lat: row.lat, lng: row.lng }
-        : undefined,
+    coords: row.lat != null && row.lng != null ? { lat: row.lat, lng: row.lng } : undefined,
     bestTime: "ambos",
     recommended: false,
     insight: {
-      precioLocal: "Por confirmar al llegar",
+      precioLocal: row.budget === "alto" ? "Rango alto" : "Rango bajo",
       precioVisitante: "—",
-      comoActuar: [
-        "Pregunta el precio antes de ordenar",
-        "Confirma con locales cercanos",
-      ],
-      seguridadDia: "Sin reportes aún",
-      seguridadNoche: "Sin reportes aún",
+      comoActuar: ["Confirma el precio antes de ordenar", "Pregunta a locales cercanos"],
+      seguridadDia: safetyArr.includes("segura") ? "Zona segura" : "Sin reportes",
+      seguridadNoche: safetyArr.includes("baja_afluencia") ? "Baja afluencia nocturna" : "Sin reportes",
       mejorMomento: "Por descubrir",
       temporadaAlta: "—",
       temporadaBaja: "—",
@@ -69,16 +72,14 @@ export function rowToPlace(row: Tables<"places">): Place {
   };
 }
 
-/** Lugares creados por usuarios de Be Local en la ciudad indicada. */
-export function useUserPlaces(cityId: string) {
+/** Lugares creados por usuarios de Be Local. */
+export function useUserPlaces(cityId?: string) {
   return useQuery({
-    queryKey: ["places", cityId],
+    queryKey: ["places", cityId ?? "all"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("places")
-        .select("*")
-        .eq("city", cityId)
-        .order("created_at", { ascending: false });
+      let q = supabase.from("places").select("*").order("created_at", { ascending: false });
+      if (cityId) q = q.eq("city", cityId);
+      const { data, error } = await q;
       if (error) throw error;
       return (data ?? []).map(rowToPlace);
     },
@@ -90,6 +91,8 @@ export interface CreatePlaceInput {
   name: string;
   description: string;
   category: CreateCategoryId;
+  budget: BudgetId;
+  safety: SafetyTag[];
   city: string;
   lat: number;
   lng: number;
@@ -103,27 +106,18 @@ export function useCreatePlace() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (input: CreatePlaceInput) => {
-      if (input.file.size > MAX_BYTES) {
-        throw new Error("La imagen no puede pesar más de 5 MB.");
-      }
-      if (!ALLOWED_TYPES.includes(input.file.type)) {
-        throw new Error("Formato no soportado. Usa JPG, PNG o WebP.");
-      }
+      if (input.file.size > MAX_BYTES) throw new Error("La imagen no puede pesar más de 5 MB.");
+      if (!ALLOWED_TYPES.includes(input.file.type)) throw new Error("Formato no soportado. Usa JPG, PNG o WebP.");
 
       const { data: u, error: authErr } = await supabase.auth.getUser();
-      if (authErr || !u.user) {
-        throw new Error("Inicia sesión para agregar un lugar.");
-      }
+      if (authErr || !u.user) throw new Error("Inicia sesión para agregar un lugar.");
       const userId = u.user.id;
       const ext = input.file.name.split(".").pop()?.toLowerCase() || "jpg";
       const path = `${userId}/${crypto.randomUUID()}.${ext}`;
 
       const { error: upErr } = await supabase.storage
         .from("places")
-        .upload(path, input.file, {
-          contentType: input.file.type,
-          upsert: false,
-        });
+        .upload(path, input.file, { contentType: input.file.type, upsert: false });
       if (upErr) throw new Error(upErr.message);
 
       const { data: pub } = supabase.storage.from("places").getPublicUrl(path);
@@ -135,6 +129,8 @@ export function useCreatePlace() {
           name: input.name.trim().slice(0, 80),
           description: input.description.trim().slice(0, 280),
           category: input.category,
+          budget: input.budget,
+          safety: input.safety,
           city: input.city,
           lat: input.lat,
           lng: input.lng,
@@ -145,8 +141,10 @@ export function useCreatePlace() {
       if (error) throw new Error(error.message);
       return data;
     },
-    onSuccess: (_data, vars) => {
+    onSuccess: (_d, vars) => {
       qc.invalidateQueries({ queryKey: ["places", vars.city] });
+      qc.invalidateQueries({ queryKey: ["places", "all"] });
+      qc.invalidateQueries({ queryKey: ["profile-counts"] });
     },
   });
 }
@@ -156,16 +154,15 @@ export interface UpdatePlaceInput {
   name: string;
   description: string;
   category: CreateCategoryId;
+  budget: BudgetId;
+  safety: SafetyTag[];
   city: string;
   lat: number;
   lng: number;
-  /** Foto nueva opcional. Si se proporciona, reemplaza la actual. */
   file?: File | null;
-  /** URL pública actual, para limpiar el archivo previo si se sube uno nuevo. */
   currentPhotoUrl?: string | null;
 }
 
-/** Extrae la ruta dentro del bucket "places" a partir de su URL pública. */
 function extractStoragePath(publicUrl: string): string | null {
   const marker = "/storage/v1/object/public/places/";
   const i = publicUrl.indexOf(marker);
@@ -178,50 +175,34 @@ export function useUpdatePlace() {
   return useMutation({
     mutationFn: async (input: UpdatePlaceInput) => {
       const { data: u, error: authErr } = await supabase.auth.getUser();
-      if (authErr || !u.user) {
-        throw new Error("Inicia sesión para editar el lugar.");
-      }
+      if (authErr || !u.user) throw new Error("Inicia sesión para editar el lugar.");
       const userId = u.user.id;
 
       let newPhotoUrl: string | undefined;
       if (input.file) {
-        if (input.file.size > MAX_BYTES) {
-          throw new Error("La imagen no puede pesar más de 5 MB.");
-        }
-        if (!ALLOWED_TYPES.includes(input.file.type)) {
-          throw new Error("Formato no soportado. Usa JPG, PNG o WebP.");
-        }
+        if (input.file.size > MAX_BYTES) throw new Error("La imagen no puede pesar más de 5 MB.");
+        if (!ALLOWED_TYPES.includes(input.file.type)) throw new Error("Formato no soportado.");
         const ext = input.file.name.split(".").pop()?.toLowerCase() || "jpg";
         const path = `${userId}/${crypto.randomUUID()}.${ext}`;
         const { error: upErr } = await supabase.storage
           .from("places")
-          .upload(path, input.file, {
-            contentType: input.file.type,
-            upsert: false,
-          });
+          .upload(path, input.file, { contentType: input.file.type, upsert: false });
         if (upErr) throw new Error(upErr.message);
         const { data: pub } = supabase.storage.from("places").getPublicUrl(path);
         newPhotoUrl = pub.publicUrl;
       }
 
-      const update: {
-        name: string;
-        description: string;
-        category: string;
-        city: string;
-        lat: number;
-        lng: number;
-        photo_url?: string;
-      } = {
+      const update = {
         name: input.name.trim().slice(0, 80),
         description: input.description.trim().slice(0, 280),
         category: input.category,
+        budget: input.budget,
+        safety: input.safety,
         city: input.city,
         lat: input.lat,
         lng: input.lng,
+        ...(newPhotoUrl ? { photo_url: newPhotoUrl } : {}),
       };
-      if (newPhotoUrl) update.photo_url = newPhotoUrl;
-
 
       const { data, error } = await supabase
         .from("places")
@@ -232,20 +213,47 @@ export function useUpdatePlace() {
         .single();
       if (error) throw new Error(error.message);
 
-      // Limpieza best-effort de la foto anterior
       if (newPhotoUrl && input.currentPhotoUrl) {
         const oldPath = extractStoragePath(input.currentPhotoUrl);
-        if (oldPath) {
-          await supabase.storage.from("places").remove([oldPath]).catch(() => {});
-        }
+        if (oldPath) await supabase.storage.from("places").remove([oldPath]).catch(() => {});
       }
       return data;
     },
-    onSuccess: (_data, vars) => {
+    onSuccess: (_d, vars) => {
       qc.invalidateQueries({ queryKey: ["places", vars.city] });
-      qc.invalidateQueries({ queryKey: ["place", vars.id] });
+      qc.invalidateQueries({ queryKey: ["places", "all"] });
       qc.invalidateQueries({ queryKey: ["place-row", vars.id] });
     },
   });
 }
 
+/** Conteos para el perfil (lugares y reseñas creadas). */
+export function useProfileCounts(userId: string | null | undefined) {
+  return useQuery({
+    queryKey: ["profile-counts", userId],
+    enabled: !!userId,
+    queryFn: async () => {
+      const [places, reviews] = await Promise.all([
+        supabase.from("places").select("*", { count: "exact", head: true }).eq("user_id", userId!),
+        supabase.from("reviews").select("*", { count: "exact", head: true }).eq("user_id", userId!),
+      ]);
+      return { places: places.count ?? 0, reviews: reviews.count ?? 0 };
+    },
+    staleTime: 30_000,
+  });
+}
+
+/** Color del aro/glow por categoría (solo para markers — no toca paleta UI). */
+export const CATEGORY_GLOW: Record<CreateCategoryId, string> = {
+  comida: "oklch(0.72 0.18 50)",
+  desayuno: "oklch(0.85 0.15 85)",
+  cena: "oklch(0.65 0.20 30)",
+  cultural: "oklch(0.65 0.20 290)",
+  hospedaje: "oklch(0.65 0.18 240)",
+  entretenimiento: "oklch(0.70 0.25 350)",
+  transporte: "oklch(0.75 0.15 200)",
+};
+
+export function categoryGlow(category: string): string {
+  return CATEGORY_GLOW[(category as CreateCategoryId)] ?? "rgba(255,255,255,0.85)";
+}
