@@ -384,11 +384,7 @@ function MapScreen() {
       `;
       const isVisited = visited.has(p.id);
       const isSel = selected === p.id;
-      const ringColor = isSel
-        ? "var(--primary)"
-        : p.isRecommended
-          ? "var(--accent)"
-          : "rgba(255,255,255,0.85)";
+      const ringColor = isSel ? "var(--primary)" : categoryGlow(p.category);
       el.innerHTML = `
         <div style="position:relative;width:100%;height:100%;">
           ${p.isRecommended ? `<span style="position:absolute;inset:-4px;border-radius:9999px;background:var(--primary);opacity:.35;animation:pulse-ring 2s infinite;"></span>` : ""}
@@ -861,29 +857,25 @@ function MapScreen() {
         </div>
       )}
 
-      {/* FAB — Agregar lugar (solo autenticados) */}
-      {user && mapReady && !selectedPlace && (
-        <button
-          type="button"
-          onClick={() => setAddOpen(true)}
-          aria-label="Agregar lugar"
-          className="absolute right-4 bottom-28 z-30 w-13 h-13 rounded-full btn-premium flex items-center justify-center shadow-floating active:scale-90 transition-transform"
-          style={{ width: 52, height: 52 }}
-        >
-          <Plus className="w-5 h-5" strokeWidth={2.5} />
-        </button>
+      {/* Hint de creación por gestos (solo autenticados, sin clutter visual) */}
+      {user && mapReady && !selectedPlace && !addOpen && !pendingCoords && (
+        <div className="absolute left-4 right-4 bottom-44 z-20 pointer-events-none flex justify-center">
+          <div className="glass rounded-full px-3 py-1 text-[10.5px] text-muted-foreground">
+            Toca un punto · doble toque para agregar lugar
+          </div>
+        </div>
       )}
 
       <AddPlaceSheet
         open={addOpen}
-        onOpenChange={setAddOpen}
-        cityId={cityId}
-        getCenter={() => {
-          const c = mapRef.current?.getCenter();
-          return c ? { lat: c.lat, lng: c.lng } : null;
+        onOpenChange={(v) => {
+          setAddOpen(v);
+          if (!v) setPendingCoords(null);
         }}
-        userCoords={userCoords}
+        cityId={cityId}
+        coords={pendingCoords}
       />
+
 
       <BottomNav />
     </div>
