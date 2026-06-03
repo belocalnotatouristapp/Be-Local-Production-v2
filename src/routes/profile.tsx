@@ -18,6 +18,8 @@ export const Route = createFileRoute("/profile")({
 function Profile() {
   const navigate = useNavigate();
   const { profile, plan, visited, updateProfile, setPlan, setAuthed } = useApp();
+  const { user } = useAuth();
+  const counts = useProfileCounts(user?.id);
   const visitedPlaces = places.filter((p) => visited.has(p.id));
 
   useEffect(() => {
