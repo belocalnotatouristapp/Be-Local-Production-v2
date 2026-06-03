@@ -1,48 +1,59 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, X, Crown, Users, Sparkles } from "lucide-react";
-import {
-  places,
-  categories,
-  budgetLabel,
-  safetyLabel,
-  type Budget,
-  type Safety,
-} from "@/lib/data";
-import { useApp } from "@/lib/store";
+import { useState } from "react";
+import { ArrowLeft, X, Users, Sparkles } from "lucide-react";
 import { BottomNav } from "@/components/BottomNav";
 import { trustedFor } from "@/lib/trust";
+import {
+  useUserPlaces,
+  CREATE_CATEGORIES,
+  BUDGET_OPTIONS,
+  SAFETY_TAGS,
+  type CreateCategoryId,
+  type BudgetId,
+  type SafetyTag,
+} from "@/lib/places";
+import { useApp } from "@/lib/store";
 
 export const Route = createFileRoute("/explore")({
   component: Explore,
 });
 
 function Explore() {
-  const {
-    filters,
-    toggleBudget,
-    toggleCategory,
-    toggleSafety,
-    clearFilters,
-    visited,
-    plan,
-    isNight,
-  } = useApp();
+  const { visited, isNight } = useApp();
+  const cityId = "juarez";
+  const placesQuery = useUserPlaces(cityId);
 
-  const filtered = places.filter((p) => {
-    if (plan === "adventurer" && p.exclusive) return false;
-    if (filters.budgets.length && !filters.budgets.includes(p.budget)) return false;
-    if (filters.categories.length && !filters.categories.includes(p.category)) return false;
-    if (filters.safety.length && !filters.safety.includes(p.safety)) return false;
-    if (isNight && p.bestTime === "dia") return false;
+  const [cats, setCats] = useState<CreateCategoryId[]>([]);
+  const [budgets, setBudgets] = useState<BudgetId[]>([]);
+  const [safety, setSafety] = useState<SafetyTag[]>([]);
+
+  const toggle = <T,>(set: T[], v: T, setter: (n: T[]) => void) =>
+    setter(set.includes(v) ? set.filter((x) => x !== v) : [...set, v]);
+
+  const data = placesQuery.data ?? [];
+  const filtered = data.filter((p) => {
+    if (cats.length && !cats.includes(p.category as CreateCategoryId)) return false;
+    if (budgets.length && !budgets.includes(p.budget as BudgetId)) return false;
+    if (safety.length) {
+      // Para lugares Supabase, p.safety legacy se derivó. También leemos tags reales si existen.
+      const tags = (p as unknown as { safetyTags?: SafetyTag[] }).safetyTags ?? [];
+      const hasMatch =
+        safety.some((s) => tags.includes(s)) ||
+        (safety.includes("segura") && p.safety === "segura");
+      if (!hasMatch) return false;
+    }
     return true;
   });
 
-  const activeCount =
-    filters.budgets.length + filters.categories.length + filters.safety.length;
+  const activeCount = cats.length + budgets.length + safety.length;
+  const clearAll = () => {
+    setCats([]);
+    setBudgets([]);
+    setSafety([]);
+  };
 
   return (
     <div className="relative h-full w-full overflow-y-auto no-scrollbar pb-32">
-      {/* Header */}
       <div className="sticky top-0 z-20 glass px-5 pt-12 pb-3">
         <div className="flex items-center justify-between">
           <Link to="/map" className="w-9 h-9 rounded-full bg-card flex items-center justify-center">
@@ -50,10 +61,7 @@ function Explore() {
           </Link>
           <h1 className="text-base font-semibold">Explorar</h1>
           {activeCount > 0 ? (
-            <button
-              onClick={clearFilters}
-              className="text-xs text-primary font-medium flex items-center gap-1"
-            >
+            <button onClick={clearAll} className="text-xs text-primary font-medium flex items-center gap-1">
               <X className="w-3 h-3" /> Limpiar
             </button>
           ) : (
@@ -62,55 +70,43 @@ function Explore() {
         </div>
       </div>
 
-      {/* Filters */}
       <div className="px-5 pt-4">
         <FilterRow label="Categoría">
-          {categories.map((c) => {
-            const active = filters.categories.includes(c.id);
-            return (
-              <Chip
-                key={c.id}
-                active={active}
-                onClick={() => toggleCategory(c.id)}
-                label={`${c.icon} ${c.label}`}
-              />
-            );
-          })}
+          {CREATE_CATEGORIES.map((c) => (
+            <Chip key={c.id} active={cats.includes(c.id)} onClick={() => toggle(cats, c.id, setCats)} label={c.label} />
+          ))}
         </FilterRow>
 
         <FilterRow label="Presupuesto">
-          {(["bajo", "medio", "alto"] as Budget[]).map((b) => (
-            <Chip
-              key={b}
-              active={filters.budgets.includes(b)}
-              onClick={() => toggleBudget(b)}
-              label={budgetLabel[b]}
-            />
+          {BUDGET_OPTIONS.map((b) => (
+            <Chip key={b.id} active={budgets.includes(b.id)} onClick={() => toggle(budgets, b.id, setBudgets)} label={b.label} />
           ))}
         </FilterRow>
 
         <FilterRow label="Seguridad">
-          {(["segura", "semi", "insegura"] as Safety[]).map((s) => (
-            <Chip
-              key={s}
-              active={filters.safety.includes(s)}
-              onClick={() => toggleSafety(s)}
-              label={safetyLabel[s]}
-            />
+          {SAFETY_TAGS.map((s) => (
+            <Chip key={s.id} active={safety.includes(s.id)} onClick={() => toggle(safety, s.id, setSafety)} label={s.label} />
           ))}
         </FilterRow>
       </div>
 
-      {/* Results */}
       <div className="px-5 mt-6">
         <div className="flex items-baseline justify-between mb-3">
           <h2 className="text-xl font-bold">
             {filtered.length} {filtered.length === 1 ? "lugar" : "lugares"}
           </h2>
-          <span className="text-xs text-muted-foreground">
-            {isNight ? "Vista nocturna" : "Vista diurna"}
-          </span>
+          <span className="text-xs text-muted-foreground">{isNight ? "Vista nocturna" : "Vista diurna"}</span>
         </div>
+
+        {placesQuery.isLoading && (
+          <div className="text-center py-12 text-muted-foreground text-sm">Cargando lugares…</div>
+        )}
+
+        {!placesQuery.isLoading && data.length === 0 && (
+          <div className="text-center py-12 text-muted-foreground text-sm">
+            Aún no hay lugares en esta ciudad. Sé el primero en agregar uno desde el mapa.
+          </div>
+        )}
 
         <div className="space-y-4">
           {filtered.map((p) => {
@@ -131,11 +127,6 @@ function Explore() {
                       <span className="glass rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider">
                         {p.categoryLabel}
                       </span>
-                      {p.exclusive && (
-                        <span className="rounded-full px-2.5 py-1 text-[10px] font-semibold bg-accent text-accent-foreground flex items-center gap-1">
-                          <Crown className="w-3 h-3" /> Exclusivo
-                        </span>
-                      )}
                     </div>
                     <div className="absolute bottom-0 left-0 right-0 p-4">
                       <h3 className="text-lg font-bold leading-tight">{p.name}</h3>
@@ -143,7 +134,6 @@ function Explore() {
                     </div>
                   </div>
 
-                  {/* Panel de confianza local */}
                   {top && (
                     <div className="px-4 py-3 flex items-center gap-3">
                       <div className="w-9 h-9 rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center shrink-0 text-[12px] font-bold text-primary-foreground">
@@ -153,8 +143,7 @@ function Explore() {
                       <div className="flex-1 min-w-0">
                         <p className="text-[11px] text-muted-foreground flex items-center gap-1">
                           <Users className="w-3 h-3" />
-                          Recomendado por {trusted.length}{" "}
-                          {trusted.length === 1 ? "local" : "locales"} con 100+ XP
+                          Recomendado por {trusted.length} {trusted.length === 1 ? "local" : "locales"} con 100+ XP
                         </p>
                         <p className="text-sm font-semibold truncate">
                           {top.firstName} {top.lastName}
@@ -175,7 +164,7 @@ function Explore() {
             );
           })}
 
-          {filtered.length === 0 && (
+          {!placesQuery.isLoading && data.length > 0 && filtered.length === 0 && (
             <div className="text-center py-12 text-muted-foreground text-sm">
               No hay lugares con esos filtros.
             </div>
@@ -202,9 +191,7 @@ function Chip({ active, onClick, label }: { active: boolean; onClick: () => void
     <button
       onClick={onClick}
       className={`shrink-0 px-3.5 py-2 rounded-full text-xs font-medium transition-all ${
-        active
-          ? "bg-primary text-primary-foreground"
-          : "bg-card border border-border text-muted-foreground"
+        active ? "bg-primary text-primary-foreground" : "bg-card border border-border text-muted-foreground"
       }`}
     >
       {label}

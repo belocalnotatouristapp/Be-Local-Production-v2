@@ -1,12 +1,14 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
-import { Settings, Crown, Heart, Bell, LogOut, ChevronRight, Check, MapPin } from "lucide-react";
+import { Settings, Crown, Heart, Bell, LogOut, ChevronRight, Check, MapPin, Sparkles } from "lucide-react";
 import { UserAvatar } from "@/components/UserAvatar";
 import { BottomNav } from "@/components/BottomNav";
 import { useApp } from "@/lib/store";
 import { places, planLabel } from "@/lib/data";
 import { supabase } from "@/integrations/supabase/client";
 import { signOut } from "@/lib/auth";
+import { useAuth } from "@/lib/auth";
+import { useProfileCounts } from "@/lib/places";
 import heroLaX from "@/assets/profile-hero-lax.jpg";
 
 export const Route = createFileRoute("/profile")({
