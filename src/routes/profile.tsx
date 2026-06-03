@@ -103,8 +103,8 @@ function Profile() {
           </div>
           <div className="pb-3 flex-1">
             <h1 className="text-2xl font-bold tracking-tight">{profile.name}</h1>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              {profile.age} años · Local desde 2024
+            <p className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1.5">
+              <Sparkles className="w-3 h-3 text-primary" /> Local Be Local
             </p>
           </div>
         </div>
@@ -130,11 +130,11 @@ function Profile() {
           </div>
         </Link>
 
-        {/* Stats */}
+        {/* Stats reales (Supabase) */}
         <div className="grid grid-cols-3 gap-3 mt-4">
-          <Stat value={visitedPlaces.length} label="Visitados" />
+          <Stat value={counts.data?.places ?? 0} label="Lugares" />
           <Stat value={profile.interests.length} label="Intereses" />
-          <Stat value={28} label="Reseñas" />
+          <Stat value={counts.data?.reviews ?? 0} label="Reseñas" />
         </div>
 
         {/* Interests */}
