@@ -297,6 +297,8 @@ function PlaceDetail() {
             name: remote.data.name,
             description: remote.data.description ?? "",
             category: remote.data.category,
+            budget: remote.data.budget,
+            safety: remote.data.safety ?? [],
             city: remote.data.city,
             lat: remote.data.lat,
             lng: remote.data.lng,
