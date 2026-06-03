@@ -975,56 +975,55 @@ function AddPlaceSheet({
   open,
   onOpenChange,
   cityId,
-  getCenter,
-  userCoords,
+  coords,
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
   cityId: CityId;
-  getCenter: () => { lat: number; lng: number } | null;
-  userCoords: { lat: number; lng: number } | null;
+  coords: { lat: number; lng: number } | null;
 }) {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [category, setCategory] = useState<CreateCategoryId>("comida");
+  const [budget, setBudget] = useState<BudgetId>("bajo");
+  const [safety, setSafety] = useState<SafetyTag[]>([]);
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
-  const [useGps, setUseGps] = useState(false);
   const createPlace = useCreatePlace();
 
   useEffect(() => {
-    if (!file) {
-      setPreview(null);
-      return;
-    }
+    if (!file) return setPreview(null);
     const url = URL.createObjectURL(file);
     setPreview(url);
     return () => URL.revokeObjectURL(url);
   }, [file]);
 
-  // Reset al abrir
   useEffect(() => {
     if (!open) {
       setName("");
       setDescription("");
       setCategory("comida");
+      setBudget("bajo");
+      setSafety([]);
       setFile(null);
-      setUseGps(false);
     }
   }, [open]);
+
+  const toggleSafety = (id: SafetyTag) =>
+    setSafety((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return toast.error("Ponle un nombre al lugar");
     if (!file) return toast.error("Agrega una foto del lugar");
-    const coords = useGps && userCoords ? userCoords : getCenter();
-    if (!coords) return toast.error("No se pudo determinar la ubicación");
-
+    if (!coords) return toast.error("Selecciona la ubicación tocando el mapa");
     try {
       await createPlace.mutateAsync({
         name,
         description,
         category,
+        budget,
+        safety,
         city: cityId,
         lat: coords.lat,
         lng: coords.lng,
@@ -1039,10 +1038,7 @@ function AddPlaceSheet({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side="bottom"
-        className="rounded-t-3xl border-t border-white/10 glass-strong p-0 max-h-[92vh] overflow-y-auto"
-      >
+      <SheetContent side="bottom" className="rounded-t-3xl border-t border-white/10 glass-strong p-0 max-h-[92vh] overflow-y-auto">
         <form onSubmit={handleSubmit} className="p-5 pb-[max(env(safe-area-inset-bottom),1.5rem)]">
           <SheetHeader className="text-left mb-4">
             <SheetTitle className="text-lg">Agregar lugar</SheetTitle>
@@ -1051,11 +1047,8 @@ function AddPlaceSheet({
             </p>
           </SheetHeader>
 
-          {/* Foto */}
           <label className="block mb-4">
-            <span className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">
-              Foto
-            </span>
+            <span className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">Foto</span>
             <div className="mt-1.5 relative rounded-2xl overflow-hidden border border-white/10 aspect-[16/10] bg-card flex items-center justify-center cursor-pointer">
               {preview ? (
                 <img src={preview} alt="" className="w-full h-full object-cover" />
@@ -1065,121 +1058,79 @@ function AddPlaceSheet({
                   Toca para elegir foto
                 </div>
               )}
-              <input
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
+              <input type="file" accept="image/jpeg,image/png,image/webp"
                 onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-                className="absolute inset-0 opacity-0 cursor-pointer"
-              />
+                className="absolute inset-0 opacity-0 cursor-pointer" />
             </div>
           </label>
 
-          {/* Nombre */}
           <label className="block mb-3">
-            <span className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">
-              Nombre
-            </span>
-            <input
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              maxLength={80}
-              placeholder="Ej. Tacos Don Memo"
-              className="mt-1.5 w-full bg-card border border-white/10 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-primary/60"
-            />
+            <span className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">Nombre</span>
+            <input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} placeholder="Ej. Tacos Don Memo"
+              className="mt-1.5 w-full bg-card border border-white/10 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-primary/60" />
           </label>
 
-          {/* Descripción */}
           <label className="block mb-3">
-            <span className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">
-              Descripción
-            </span>
-            <textarea
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              maxLength={280}
-              rows={3}
-              placeholder="¿Por qué vale la pena?"
-              className="mt-1.5 w-full bg-card border border-white/10 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-primary/60 resize-none"
-            />
-            <span className="text-[10px] text-muted-foreground">
-              {description.length}/280
-            </span>
+            <span className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">Descripción</span>
+            <textarea value={description} onChange={(e) => setDescription(e.target.value)} maxLength={280} rows={3} placeholder="¿Por qué vale la pena?"
+              className="mt-1.5 w-full bg-card border border-white/10 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-primary/60 resize-none" />
+            <span className="text-[10px] text-muted-foreground">{description.length}/280</span>
           </label>
 
-          {/* Categoría */}
           <div className="mb-4">
-            <span className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">
-              Categoría
-            </span>
+            <span className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">Categoría</span>
             <div className="mt-1.5 flex flex-wrap gap-1.5">
-              {CREATE_CATEGORIES.map((c) => {
-                const active = category === c.id;
+              {CREATE_CATEGORIES.map((c) => (
+                <button key={c.id} type="button" onClick={() => setCategory(c.id)}
+                  className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all ${category === c.id ? "bg-primary text-primary-foreground" : "bg-card border border-white/10 text-muted-foreground"}`}>
+                  {c.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="mb-4">
+            <span className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">Presupuesto</span>
+            <div className="mt-1.5 flex flex-wrap gap-1.5">
+              {BUDGET_OPTIONS.map((b) => (
+                <button key={b.id} type="button" onClick={() => setBudget(b.id)}
+                  className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all ${budget === b.id ? "bg-primary text-primary-foreground" : "bg-card border border-white/10 text-muted-foreground"}`}>
+                  {b.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="mb-4">
+            <span className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">Seguridad</span>
+            <div className="mt-1.5 flex flex-wrap gap-1.5">
+              {SAFETY_TAGS.map((s) => {
+                const active = safety.includes(s.id);
                 return (
-                  <button
-                    key={c.id}
-                    type="button"
-                    onClick={() => setCategory(c.id)}
-                    className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all ${
-                      active
-                        ? "bg-primary text-primary-foreground"
-                        : "bg-card border border-white/10 text-muted-foreground"
-                    }`}
-                  >
-                    {c.label}
+                  <button key={s.id} type="button" onClick={() => toggleSafety(s.id)}
+                    className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all ${active ? "bg-accent text-accent-foreground" : "bg-card border border-white/10 text-muted-foreground"}`}>
+                    {s.label}
                   </button>
                 );
               })}
             </div>
           </div>
 
-          {/* Ubicación */}
-          <div className="mb-5">
-            <span className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">
-              Ubicación
+          <div className="mb-5 rounded-xl px-3.5 py-2.5 bg-card border border-white/10 flex items-center gap-2 text-xs">
+            <Locate className="w-3.5 h-3.5 text-primary" />
+            <span className="text-muted-foreground">Ubicación seleccionada:</span>
+            <span className="font-semibold">
+              {coords ? `${coords.lat.toFixed(4)}, ${coords.lng.toFixed(4)}` : "Toca el mapa primero"}
             </span>
-            <button
-              type="button"
-              onClick={() => setUseGps(!useGps)}
-              aria-pressed={useGps}
-              disabled={!userCoords}
-              className={`mt-1.5 w-full flex items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors disabled:opacity-50 ${
-                useGps
-                  ? "bg-primary/15 text-primary border border-primary/30"
-                  : "bg-card border border-white/10 text-foreground/85"
-              }`}
-            >
-              <span className="flex items-center gap-2">
-                <Locate className="w-4 h-4" />
-                {useGps
-                  ? "Usar mi ubicación GPS"
-                  : userCoords
-                    ? "Usar mi ubicación GPS"
-                    : "GPS no disponible"}
-              </span>
-              <span className="text-[10px] text-muted-foreground">
-                {useGps ? "Activado" : "Usar centro del mapa"}
-              </span>
-            </button>
-            <p className="text-[10px] text-muted-foreground mt-1.5">
-              {useGps && userCoords
-                ? `Lat ${userCoords.lat.toFixed(4)}, Lng ${userCoords.lng.toFixed(4)}`
-                : "Centra el mapa en el lugar antes de guardar."}
-            </p>
           </div>
 
           <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={() => onOpenChange(false)}
-              className="flex-1 py-3 rounded-full bg-card border border-white/10 text-sm font-semibold"
-            >
+            <button type="button" onClick={() => onOpenChange(false)}
+              className="flex-1 py-3 rounded-full bg-card border border-white/10 text-sm font-semibold">
               Cancelar
             </button>
-            <button
-              type="submit"
-              disabled={createPlace.isPending}
-              className="flex-1 btn-premium py-3 rounded-full text-sm font-semibold flex items-center justify-center gap-2 disabled:opacity-60"
-            >
+            <button type="submit" disabled={createPlace.isPending}
+              className="flex-1 btn-premium py-3 rounded-full text-sm font-semibold flex items-center justify-center gap-2 disabled:opacity-60">
               {createPlace.isPending && <Loader2 className="w-4 h-4 animate-spin" />}
               {createPlace.isPending ? "Guardando…" : "Guardar lugar"}
             </button>
