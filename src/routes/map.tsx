@@ -259,29 +259,22 @@ function MapScreen() {
     map.once("style.load", onStyle);
   }, [isNight, mapReady, palette]);
 
-  // Cinematic city change — flyTo, swap palette, mark unlocked.
+  // Cambio de tema al cambiar de ciudad — SIN vuelo cinemático automático.
+  // El vuelo solo ocurre por interacción explícita (intent o locateMe).
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapReady) return;
     setWarpKey((k) => k + 1);
     unlockCity(cityId);
     logMapEvent("user:city_change", { cityId });
-    map.flyTo({
-      center: [city.center.lng, city.center.lat],
-      zoom: city.zoom,
-      speed: 1.0,
-      curve: 1.6,
-      essential: true,
-    });
-    // Re-tint without reloading the style (cheaper than setStyle)
     try {
       applyBeLocalTheme(map, palette);
     } catch {
       // ignore
     }
-  }, [cityId, mapReady, city, palette]);
+  }, [cityId, mapReady, palette, unlockCity]);
 
-  // Auto-fly to the best match when an intention is activated
+  // Vuelo a la mejor coincidencia cuando se activa una intención
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapReady || !intent || !topMatch?.coords) return;
@@ -294,18 +287,81 @@ function MapScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [intent, mapReady]);
 
-  // Auto-detect nearest city from geolocation (one-shot when coords first appear)
-  const autoDetectedRef = useRef(false);
+  // GPS real al arrancar: centra (sin vuelo cinemático) en la ubicación del usuario.
+  // Solo una vez, cuando el GPS llega por primera vez después de cargar el mapa.
+  const gpsCenteredRef = useRef(false);
   useEffect(() => {
-    if (!userCoords || autoDetectedRef.current) return;
-    autoDetectedRef.current = true;
+    const map = mapRef.current;
+    if (!map || !mapReady || !userCoords || gpsCenteredRef.current) return;
+    gpsCenteredRef.current = true;
+    logMapEvent("user:gps_initial_center", { lat: userCoords.lat, lng: userCoords.lng });
+    map.jumpTo({ center: [userCoords.lng, userCoords.lat], zoom: 13 });
+    // Tematizar según la ciudad más cercana (sin moverse después).
     const detected = nearestCity(userCoords);
-    if (detected !== cityId) {
-      logMapEvent("user:city_autodetect", { detected });
-      setCityId(detected);
-    }
+    if (detected !== cityId) setCityId(detected);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [userCoords]);
+  }, [userCoords, mapReady]);
+
+  // Tap simple selecciona coords pendientes; doble tap abre el sheet en esas coords.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady) return;
+    let clickTimer: ReturnType<typeof setTimeout> | null = null;
+    const onSingle = (e: mapboxgl.MapMouseEvent) => {
+      const c = { lat: e.lngLat.lat, lng: e.lngLat.lng };
+      if (clickTimer) clearTimeout(clickTimer);
+      clickTimer = setTimeout(() => {
+        if (!user) return;
+        setPendingCoords(c);
+      }, 280);
+    };
+    const onDouble = (e: mapboxgl.MapMouseEvent) => {
+      if (clickTimer) {
+        clearTimeout(clickTimer);
+        clickTimer = null;
+      }
+      e.preventDefault?.();
+      if (!user) {
+        toast.error("Inicia sesión para agregar un lugar");
+        return;
+      }
+      const c = { lat: e.lngLat.lat, lng: e.lngLat.lng };
+      setPendingCoords(c);
+      setAddOpen(true);
+    };
+    map.on("click", onSingle);
+    map.on("dblclick", onDouble);
+    map.doubleClickZoom.disable();
+    return () => {
+      map.off("click", onSingle);
+      map.off("dblclick", onDouble);
+      if (clickTimer) clearTimeout(clickTimer);
+    };
+  }, [mapReady, user]);
+
+  // Marker temporal de coords pendientes
+  const pendingMarkerRef = useRef<mapboxgl.Marker | null>(null);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady) return;
+    pendingMarkerRef.current?.remove();
+    pendingMarkerRef.current = null;
+    if (!pendingCoords) return;
+    const el = document.createElement("div");
+    el.style.cssText = `
+      width:18px;height:18px;border-radius:9999px;
+      background:var(--primary);
+      box-shadow:0 0 0 4px rgba(255,122,69,0.30), 0 0 0 2px var(--background);
+      animation:pulse-ring 1.6s infinite;
+    `;
+    pendingMarkerRef.current = new mapboxgl.Marker({ element: el })
+      .setLngLat([pendingCoords.lng, pendingCoords.lat])
+      .addTo(map);
+    return () => {
+      pendingMarkerRef.current?.remove();
+      pendingMarkerRef.current = null;
+    };
+  }, [pendingCoords, mapReady]);
 
   // Render place markers
   useEffect(() => {
