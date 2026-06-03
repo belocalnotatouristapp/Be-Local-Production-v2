@@ -144,10 +144,7 @@ function MapScreen() {
         zoom: 5.2,
         minZoom: 4.5,
         maxZoom: 16,
-        maxBounds: [
-          [chihuahuaBounds[0] - 1.5, chihuahuaBounds[1] - 1.5],
-          [chihuahuaBounds[2] + 1.5, chihuahuaBounds[3] + 1.5],
-        ],
+        // Sin maxBounds: el GPS real del usuario puede estar fuera de Chihuahua.
         attributionControl: false,
         logoPosition: "bottom-left",
       });
