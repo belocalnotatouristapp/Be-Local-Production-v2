@@ -2,12 +2,8 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState, useRef, useEffect } from "react";
 import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
-import { Search, SlidersHorizontal, Sun, Moon, Check, Crown, MapPin, Locate, Sparkles, Star, ShieldCheck, X, Plus, Camera, Loader2 } from "lucide-react";
-import {
-  places as seedPlaces,
-  distanceKm,
-  chihuahuaBounds,
-} from "@/lib/data";
+import { Search, SlidersHorizontal, Sun, Moon, Check, Crown, MapPin, Locate, Sparkles, Star, ShieldCheck, X, Camera, Loader2 } from "lucide-react";
+import { distanceKm, chihuahuaBounds } from "@/lib/data";
 import { useApp } from "@/lib/store";
 import { UserAvatar } from "@/components/UserAvatar";
 import { BottomNav } from "@/components/BottomNav";
@@ -17,7 +13,17 @@ import { logMapEvent } from "@/lib/mapTelemetry";
 import { INTENTS, INTENT_BY_ID, matchPlacesForIntent, type IntentId } from "@/lib/intents";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { CREATE_CATEGORIES, useCreatePlace, useUserPlaces, type CreateCategoryId } from "@/lib/places";
+import {
+  CREATE_CATEGORIES,
+  BUDGET_OPTIONS,
+  SAFETY_TAGS,
+  useCreatePlace,
+  useUserPlaces,
+  categoryGlow,
+  type CreateCategoryId,
+  type BudgetId,
+  type SafetyTag,
+} from "@/lib/places";
 import { useAuth } from "@/lib/auth";
 import { toast } from "sonner";
 
@@ -48,6 +54,7 @@ function MapScreen() {
   const [quickFilter, setQuickFilter] = useState<QuickFilter | null>(null);
   const [filterOpen, setFilterOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
+  const [pendingCoords, setPendingCoords] = useState<{ lat: number; lng: number } | null>(null);
 
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
@@ -59,7 +66,7 @@ function MapScreen() {
   // Auth + lugares creados por la comunidad (Supabase)
   const { user } = useAuth();
   const userPlacesQuery = useUserPlaces(cityId);
-  const allPlaces = [...(userPlacesQuery.data ?? []), ...seedPlaces];
+  const allPlaces = userPlacesQuery.data ?? [];
 
   const selectedPlace = allPlaces.find((p) => p.id === selected);
 
@@ -180,15 +187,9 @@ function MapScreen() {
       setSlowLoad(false);
       const loadMs = performance.now() - initStart;
       logMapEvent("map:load", { loadMs: Math.round(loadMs) });
-      // Cinematic settle on the active city
-      map.flyTo({
-        center: [city.center.lng, city.center.lat],
-        zoom: city.zoom,
-        speed: 0.9,
-        curve: 1.6,
-      });
 
-      // Apply Be Local city-identity theming
+      // GPS-first centering: si ya tenemos GPS lo usamos sin vuelo cinemático.
+      // Si no, esperamos en el centro neutro (no forzamos flyTo a otra ciudad).
       try {
         applyBeLocalTheme(map, palette);
       } catch (err) {
