@@ -207,6 +207,124 @@ const CUA_NIGHT: CityPalette = {
   particle: "rgba(168, 224, 168, 0.55)",
 };
 
+// ─── Camargo — Desert river oasis / warm agricultural sunset ───
+const CAM_DAY: CityPalette = {
+  background: "#fbe4c2",
+  water: "#7fb8c6",
+  land: "#f5d2a0",
+  landuseSand: "#eab97a",
+  parks: "#c2c878",
+  buildings: "#e8a65a",
+  buildingsOutline: "#a85a20",
+  roadsMajor: "#fff5e0",
+  roadsMinor: "#fbe4c2",
+  roadsTrunk: "#e07a1f",
+  labelsText: "#4a2008",
+  labelsHalo: "#fbe4c2",
+  tint: "#e07a1f",
+  tintOpacity: 0.06,
+  glow: "rgba(224, 122, 31, 0.4)",
+  particle: "rgba(255, 190, 110, 0.55)",
+};
+
+const CAM_NIGHT: CityPalette = {
+  background: "#0a0f1c",
+  water: "#0a1830",
+  land: "#1a1408",
+  landuseSand: "#241808",
+  parks: "#181a10",
+  buildings: "#2a1c10",
+  buildingsOutline: "#d49050",
+  roadsMajor: "#e8b070",
+  roadsMinor: "#5a3a1a",
+  roadsTrunk: "#ffb347",
+  labelsText: "#f5dab0",
+  labelsHalo: "#0a0f1c",
+  tint: "#d49050",
+  tintOpacity: 0.10,
+  glow: "rgba(255, 179, 71, 0.45)",
+  particle: "rgba(255, 200, 130, 0.55)",
+};
+
+// ─── Delicias — Modern agricultural city / clean urban energy ───
+const DEL_DAY: CityPalette = {
+  background: "#eaf6fa",
+  water: "#7ac8d8",
+  land: "#dceef2",
+  landuseSand: "#e0eaec",
+  parks: "#b8d8b0",
+  buildings: "#f5fafc",
+  buildingsOutline: "#4a8a9a",
+  roadsMajor: "#ffffff",
+  roadsMinor: "#eaf6fa",
+  roadsTrunk: "#22b8d4",
+  labelsText: "#0f3a4a",
+  labelsHalo: "#eaf6fa",
+  tint: "#22b8d4",
+  tintOpacity: 0.05,
+  glow: "rgba(34, 184, 212, 0.35)",
+  particle: "rgba(180, 230, 240, 0.6)",
+};
+
+const DEL_NIGHT: CityPalette = {
+  background: "#040810",
+  water: "#06101e",
+  land: "#0a1220",
+  landuseSand: "#0d1626",
+  parks: "#0a1820",
+  buildings: "#101e30",
+  buildingsOutline: "#22d3ee",
+  roadsMajor: "#22d3ee",
+  roadsMinor: "#1e3a5f",
+  roadsTrunk: "#67e8f9",
+  labelsText: "#d0f0ff",
+  labelsHalo: "#040810",
+  tint: "#22d3ee",
+  tintOpacity: 0.09,
+  glow: "rgba(34, 211, 238, 0.5)",
+  particle: "rgba(103, 232, 249, 0.6)",
+  neonRoads: true,
+};
+
+// ─── Casas Grandes — Ancient desert civilization / mystical archaeology ───
+const CG_DAY: CityPalette = {
+  background: "#f0dcc0",
+  water: "#a89878",
+  land: "#e8c89a",
+  landuseSand: "#d4a870",
+  parks: "#a89860",
+  buildings: "#c8884a",
+  buildingsOutline: "#5a2a10",
+  roadsMajor: "#f8e8c8",
+  roadsMinor: "#e8c89a",
+  roadsTrunk: "#8a4a1a",
+  labelsText: "#3a1808",
+  labelsHalo: "#f0dcc0",
+  tint: "#8a4a1a",
+  tintOpacity: 0.08,
+  glow: "rgba(138, 74, 26, 0.4)",
+  particle: "rgba(212, 168, 112, 0.55)",
+};
+
+const CG_NIGHT: CityPalette = {
+  background: "#0c0818",
+  water: "#0a0820",
+  land: "#160c20",
+  landuseSand: "#1c1028",
+  parks: "#140a1c",
+  buildings: "#241430",
+  buildingsOutline: "#8a5a3a",
+  roadsMajor: "#c08a5a",
+  roadsMinor: "#3a2030",
+  roadsTrunk: "#a878c8",
+  labelsText: "#e8d0b8",
+  labelsHalo: "#0c0818",
+  tint: "#7a4ac8",
+  tintOpacity: 0.10,
+  glow: "rgba(168, 120, 200, 0.45)",
+  particle: "rgba(200, 138, 90, 0.55)",
+};
+
 export const CITIES: Record<CityId, CityIdentity> = {
   chihuahua: {
     id: "chihuahua",
@@ -256,6 +374,42 @@ export const CITIES: Record<CityId, CityIdentity> = {
     mood: "mood-cuauhtemoc",
     palette: { day: CUA_DAY, night: CUA_NIGHT },
   },
+  camargo: {
+    id: "camargo",
+    name: "Camargo",
+    tagline: "Oasis del Conchos",
+    era: "Desert River Sunset",
+    emoji: "🌅",
+    center: { lat: 27.6776, lng: -105.1683 },
+    zoom: 12.0,
+    particles: "ember",
+    mood: "mood-camargo",
+    palette: { day: CAM_DAY, night: CAM_NIGHT },
+  },
+  delicias: {
+    id: "delicias",
+    name: "Delicias",
+    tagline: "Modern Northern Pulse",
+    era: "Cyan Boulevards",
+    emoji: "💧",
+    center: { lat: 28.1908, lng: -105.4708 },
+    zoom: 12.0,
+    particles: "neon",
+    mood: "mood-delicias",
+    palette: { day: DEL_DAY, night: DEL_NIGHT },
+  },
+  casasgrandes: {
+    id: "casasgrandes",
+    name: "Casas Grandes",
+    tagline: "Paquimé Mystique",
+    era: "Ancient Desert",
+    emoji: "🏺",
+    center: { lat: 30.4156, lng: -107.9211 },
+    zoom: 12.2,
+    particles: "dust",
+    mood: "mood-casasgrandes",
+    palette: { day: CG_DAY, night: CG_NIGHT },
+  },
 };
 
 export const CITY_LIST: CityIdentity[] = [
@@ -263,6 +417,9 @@ export const CITY_LIST: CityIdentity[] = [
   CITIES.juarez,
   CITIES.parral,
   CITIES.cuauhtemoc,
+  CITIES.camargo,
+  CITIES.delicias,
+  CITIES.casasgrandes,
 ];
 
 /** Find the closest city to a user coordinate (haversine) */
