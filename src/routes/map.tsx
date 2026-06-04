@@ -214,26 +214,46 @@ function MapScreen() {
 
     mapRef.current = map;
 
-    // Ensure map fills container even after late layout / dvh changes
-    const ro = new ResizeObserver(() => map.resize());
+    // Ensure map fills container even after late layout / dvh changes.
+    // Guard every resize: after `map.remove()` the internal canvas is gone,
+    // and any late resize call throws "Cannot set properties of undefined".
+    let disposed = false;
+    const safeResize = () => {
+      if (disposed) return;
+      const m = mapRef.current;
+      if (!m) return;
+      try {
+        const canvas = (m as unknown as { getCanvas?: () => HTMLCanvasElement }).getCanvas?.();
+        if (!canvas) return;
+        m.resize();
+      } catch {
+        // ignore transient resize errors during teardown
+      }
+    };
+    const ro = new ResizeObserver(safeResize);
     ro.observe(mapContainerRef.current);
-    const onWinResize = () => map.resize();
-    window.addEventListener("resize", onWinResize);
-    window.addEventListener("orientationchange", onWinResize);
+    window.addEventListener("resize", safeResize);
+    window.addEventListener("orientationchange", safeResize);
     // Multiple resize attempts to catch mobile browser chrome settling
-    [50, 200, 500, 1000].forEach((t) => setTimeout(() => map.resize(), t));
+    const resizeTimers = [50, 200, 500, 1000].map((t) => setTimeout(safeResize, t));
 
     return () => {
+      disposed = true;
       clearTimeout(slowTimer);
       clearTimeout(errorTimer);
+      resizeTimers.forEach((t) => clearTimeout(t));
       ro.disconnect();
-      window.removeEventListener("resize", onWinResize);
-      window.removeEventListener("orientationchange", onWinResize);
+      window.removeEventListener("resize", safeResize);
+      window.removeEventListener("orientationchange", safeResize);
       markersRef.current.forEach((m) => m.remove());
       markersRef.current = [];
       userMarkerRef.current?.remove();
       userMarkerRef.current = null;
-      map.remove();
+      try {
+        map.remove();
+      } catch {
+        // ignore
+      }
       mapRef.current = null;
       logMapEvent("map:dispose");
     };
