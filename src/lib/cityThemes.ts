@@ -2,7 +2,14 @@
 // Each city has a unique cultural visual language: palette, particles, glow, label.
 // Juárez is dual: Desert Day & Neon Night.
 
-export type CityId = "chihuahua" | "juarez" | "parral" | "cuauhtemoc";
+export type CityId =
+  | "chihuahua"
+  | "juarez"
+  | "parral"
+  | "cuauhtemoc"
+  | "camargo"
+  | "delicias"
+  | "casasgrandes";
 
 export interface CityPalette {
   background: string;
