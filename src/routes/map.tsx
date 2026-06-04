@@ -319,6 +319,22 @@ function MapScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userCoords, mapReady]);
 
+  // Detección continua de ciudad mientras el usuario se mueve.
+  // Cambia la identidad sin tocar la cámara, con histéresis para evitar
+  // parpadeo en fronteras entre ciudades cercanas.
+  useEffect(() => {
+    if (!mapReady || !userCoords) return;
+    const detected = nearestCity(userCoords);
+    if (detected === cityId) return;
+    const dCurrent = distanceKm(userCoords, CITIES[cityId].center);
+    const dDetected = distanceKm(userCoords, CITIES[detected].center);
+    // Solo cambia si la nueva ciudad está claramente más cerca (>8 km de margen).
+    if (dCurrent - dDetected < 8) return;
+    logMapEvent("user:city_auto_switch", { from: cityId, to: detected, dCurrent, dDetected });
+    setCityId(detected);
+  }, [userCoords, mapReady, cityId]);
+
+
   // Tap simple selecciona coords pendientes; doble tap abre el sheet en esas coords.
   useEffect(() => {
     const map = mapRef.current;
