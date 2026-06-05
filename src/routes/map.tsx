@@ -8,6 +8,7 @@ import { useApp } from "@/lib/store";
 import { UserAvatar } from "@/components/UserAvatar";
 import { BottomNav } from "@/components/BottomNav";
 import { CityParticles } from "@/components/CityParticles";
+import { CityAtmosphere } from "@/components/CityAtmosphere";
 import { CITIES, nearestCity, type CityId, type CityPalette } from "@/lib/cityThemes";
 import { logMapEvent } from "@/lib/mapTelemetry";
 import { INTENTS, INTENT_BY_ID, matchPlacesForIntent, type IntentId } from "@/lib/intents";
