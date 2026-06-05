@@ -8,6 +8,7 @@ import { useApp } from "@/lib/store";
 import { UserAvatar } from "@/components/UserAvatar";
 import { BottomNav } from "@/components/BottomNav";
 import { CityParticles } from "@/components/CityParticles";
+import { CityAtmosphere } from "@/components/CityAtmosphere";
 import { CITIES, nearestCity, type CityId, type CityPalette } from "@/lib/cityThemes";
 import { logMapEvent } from "@/lib/mapTelemetry";
 import { INTENTS, INTENT_BY_ID, matchPlacesForIntent, type IntentId } from "@/lib/intents";
@@ -269,11 +270,20 @@ function MapScreen() {
       ? "mapbox://styles/mapbox/dark-v11"
       : "mapbox://styles/mapbox/light-v11";
     map.setStyle(newStyle);
+    let fadeTimer: ReturnType<typeof setTimeout> | null = null;
     const onStyle = () => {
-      applyBeLocalTheme(map, palette);
-      setTimeout(() => setThemeFading(false), 350);
+      try {
+        applyBeLocalTheme(map, palette);
+      } catch {
+        // ignore
+      }
+      fadeTimer = setTimeout(() => setThemeFading(false), 350);
     };
     map.once("style.load", onStyle);
+    return () => {
+      map.off("style.load", onStyle);
+      if (fadeTimer) clearTimeout(fadeTimer);
+    };
   }, [isNight, mapReady, palette]);
 
   // Cambio de tema al cambiar de ciudad — SIN vuelo cinemático automático.
@@ -508,8 +518,12 @@ function MapScreen() {
         style={{ width: "100%", height: "100%" }}
       />
 
+      {/* City atmospheric overlay (skyline / haze / ambient glow) */}
+      {mapReady && <CityAtmosphere city={city} isNight={isNight} />}
+
       {/* City ambient particles + glow */}
       {mapReady && <CityParticles city={city} isNight={isNight} />}
+
 
       {/* Cinematic city-warp flash (re-mounted on key change) */}
       {mapReady && (
@@ -982,7 +996,8 @@ function applyBeLocalTheme(map: mapboxgl.Map, c: CityPalette) {
     if (type === "symbol") {
       setPaint(id, "text-color", c.labelsText);
       setPaint(id, "text-halo-color", c.labelsHalo);
-      setPaint(id, "text-halo-width", 1.4);
+      setPaint(id, "text-halo-width", c.neonRoads ? 1.8 : 1.4);
+      if (c.neonRoads) setPaint(id, "text-halo-blur", 1.2);
     }
   }
 
