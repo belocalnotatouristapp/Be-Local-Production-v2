@@ -996,7 +996,8 @@ function applyBeLocalTheme(map: mapboxgl.Map, c: CityPalette) {
     if (type === "symbol") {
       setPaint(id, "text-color", c.labelsText);
       setPaint(id, "text-halo-color", c.labelsHalo);
-      setPaint(id, "text-halo-width", 1.4);
+      setPaint(id, "text-halo-width", c.neonRoads ? 1.8 : 1.4);
+      if (c.neonRoads) setPaint(id, "text-halo-blur", 1.2);
     }
   }
 
