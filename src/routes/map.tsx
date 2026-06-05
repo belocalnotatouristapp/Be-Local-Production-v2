@@ -357,8 +357,18 @@ function MapScreen() {
       clickTimer = setTimeout(() => {
         const detected = nearestCity(c);
         if (detected !== cityId) {
+          const next = CITIES[detected];
           logMapEvent("user:city_tap_switch", { from: cityId, to: detected });
           setCityId(detected);
+          toast(`${next.emoji}  ${next.name}`, {
+            description: next.tagline,
+            duration: 1800,
+            className: "glass-strong animate-city-glow",
+            style: {
+              ["--belocal-glow" as never]: next.palette.night.glow,
+              border: "1px solid rgba(255,255,255,0.08)",
+            },
+          });
         }
       }, 260);
     };
