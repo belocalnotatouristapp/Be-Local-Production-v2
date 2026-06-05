@@ -345,7 +345,8 @@ function MapScreen() {
   }, [userCoords, mapReady, cityId]);
 
 
-  // Tap simple selecciona coords pendientes; doble tap abre el sheet en esas coords.
+  // Tap simple = activa la identidad de la ciudad del área tocada (sin mover la cámara).
+  // Doble tap = abre el sheet para crear un lugar en esas coordenadas.
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapReady) return;
@@ -354,9 +355,12 @@ function MapScreen() {
       const c = { lat: e.lngLat.lat, lng: e.lngLat.lng };
       if (clickTimer) clearTimeout(clickTimer);
       clickTimer = setTimeout(() => {
-        if (!user) return;
-        setPendingCoords(c);
-      }, 280);
+        const detected = nearestCity(c);
+        if (detected !== cityId) {
+          logMapEvent("user:city_tap_switch", { from: cityId, to: detected });
+          setCityId(detected);
+        }
+      }, 260);
     };
     const onDouble = (e: mapboxgl.MapMouseEvent) => {
       if (clickTimer) {
@@ -380,7 +384,7 @@ function MapScreen() {
       map.off("dblclick", onDouble);
       if (clickTimer) clearTimeout(clickTimer);
     };
-  }, [mapReady, user]);
+  }, [mapReady, user, cityId]);
 
   // Marker temporal de coords pendientes
   const pendingMarkerRef = useRef<mapboxgl.Marker | null>(null);
