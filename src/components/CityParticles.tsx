@@ -51,8 +51,8 @@ export function CityParticles({ city, isNight }: { city: CityIdentity; isNight: 
             background: palette.particle,
             boxShadow:
               city.particles === "neon"
-                ? `0 0 ${p.size * 4}px ${palette.particle}`
-                : `0 0 ${p.size * 2}px ${palette.particle}`,
+                ? `0 0 ${p.size * 3}px ${palette.particle}`
+                : `0 0 ${p.size * 1.5}px ${palette.particle}`,
             animation: `belocal-drift ${p.duration}s ease-in-out ${p.delay}s infinite`,
             ["--drift" as string]: `${p.drift}px`,
             opacity: 0,
