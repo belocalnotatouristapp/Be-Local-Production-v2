@@ -270,11 +270,20 @@ function MapScreen() {
       ? "mapbox://styles/mapbox/dark-v11"
       : "mapbox://styles/mapbox/light-v11";
     map.setStyle(newStyle);
+    let fadeTimer: ReturnType<typeof setTimeout> | null = null;
     const onStyle = () => {
-      applyBeLocalTheme(map, palette);
-      setTimeout(() => setThemeFading(false), 350);
+      try {
+        applyBeLocalTheme(map, palette);
+      } catch {
+        // ignore
+      }
+      fadeTimer = setTimeout(() => setThemeFading(false), 350);
     };
     map.once("style.load", onStyle);
+    return () => {
+      map.off("style.load", onStyle);
+      if (fadeTimer) clearTimeout(fadeTimer);
+    };
   }, [isNight, mapReady, palette]);
 
   // Cambio de tema al cambiar de ciudad — SIN vuelo cinemático automático.
