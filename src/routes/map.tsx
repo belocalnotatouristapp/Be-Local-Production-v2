@@ -509,8 +509,12 @@ function MapScreen() {
         style={{ width: "100%", height: "100%" }}
       />
 
+      {/* City atmospheric overlay (skyline / haze / ambient glow) */}
+      {mapReady && <CityAtmosphere city={city} isNight={isNight} />}
+
       {/* City ambient particles + glow */}
       {mapReady && <CityParticles city={city} isNight={isNight} />}
+
 
       {/* Cinematic city-warp flash (re-mounted on key change) */}
       {mapReady && (
