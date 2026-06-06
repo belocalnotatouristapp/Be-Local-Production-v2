@@ -2,6 +2,9 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { ArrowLeft, X, Users, Sparkles } from "lucide-react";
 import { BottomNav } from "@/components/BottomNav";
+import { SafeImage } from "@/components/SafeImage";
+import { ErrorFallback } from "@/components/ErrorFallback";
+import { Skeleton } from "@/components/ui/skeleton";
 import { trustedFor } from "@/lib/trust";
 import {
   useUserPlaces,
@@ -16,6 +19,7 @@ import { useApp } from "@/lib/store";
 
 export const Route = createFileRoute("/explore")({
   component: Explore,
+  errorComponent: ({ error, reset }) => <ErrorFallback error={error} reset={reset} />,
 });
 
 function Explore() {
@@ -99,7 +103,23 @@ function Explore() {
         </div>
 
         {placesQuery.isLoading && (
-          <div className="text-center py-12 text-muted-foreground text-sm">Cargando lugares…</div>
+          <div className="space-y-4">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="rounded-3xl overflow-hidden bg-card border border-border">
+                <Skeleton className="aspect-[16/10] w-full rounded-none" />
+                <div className="p-4 space-y-2">
+                  <Skeleton className="h-4 w-2/3" />
+                  <Skeleton className="h-3 w-1/3" />
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {placesQuery.isError && !placesQuery.isLoading && (
+          <div className="text-center py-12 text-sm text-muted-foreground">
+            No pudimos cargar los lugares. Revisa tu conexión.
+          </div>
         )}
 
         {!placesQuery.isLoading && data.length === 0 && (
