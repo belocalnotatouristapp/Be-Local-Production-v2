@@ -141,7 +141,7 @@ function Explore() {
               >
                 <div className="rounded-3xl overflow-hidden bg-card border border-border">
                   <div className="relative aspect-[16/10]">
-                    <img src={p.image} alt={p.name} className="w-full h-full object-cover" loading="lazy" />
+                    <SafeImage src={p.image} alt={p.name} className="w-full h-full object-cover" loading="lazy" />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent" />
                     <div className="absolute top-3 left-3 right-3 flex justify-between items-start">
                       <span className="glass rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider">

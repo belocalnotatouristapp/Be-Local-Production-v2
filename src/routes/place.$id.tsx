@@ -8,13 +8,18 @@ import { supabase } from "@/integrations/supabase/client";
 import { rowToPlace } from "@/lib/places";
 import { useAuth } from "@/lib/auth";
 import { EditPlaceSheet } from "@/components/EditPlaceSheet";
+import { SafeImage } from "@/components/SafeImage";
+import { ErrorFallback } from "@/components/ErrorFallback";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export const Route = createFileRoute("/place/$id")({
   component: PlaceDetail,
+  errorComponent: ({ error, reset }) => <ErrorFallback error={error} reset={reset} />,
   notFoundComponent: () => (
-    <div className="p-8 text-center">
-      <p>Lugar no encontrado</p>
-      <Link to="/map" className="text-primary mt-4 inline-block">Volver al mapa</Link>
+    <div className="flex min-h-dvh flex-col items-center justify-center px-6 text-center">
+      <p className="text-base font-semibold">Lugar no encontrado</p>
+      <p className="text-sm text-muted-foreground mt-1">Puede que se haya removido.</p>
+      <Link to="/map" className="text-primary mt-4 inline-block text-sm font-medium">Volver al mapa</Link>
     </div>
   ),
 });
