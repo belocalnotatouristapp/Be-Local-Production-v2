@@ -315,7 +315,8 @@ function MapScreen() {
   }, [intent, mapReady]);
 
   // GPS real al arrancar: centra (sin vuelo cinemático) en la ubicación del usuario.
-  // Solo una vez, cuando el GPS llega por primera vez después de cargar el mapa.
+  // Solo una vez. NO cambia la identidad de ciudad activa — la ciudad activa
+  // queda 100% controlada por la exploración manual (tap en el mapa).
   const gpsCenteredRef = useRef(false);
   useEffect(() => {
     const map = mapRef.current;
@@ -323,26 +324,8 @@ function MapScreen() {
     gpsCenteredRef.current = true;
     logMapEvent("user:gps_initial_center", { lat: userCoords.lat, lng: userCoords.lng });
     map.jumpTo({ center: [userCoords.lng, userCoords.lat], zoom: 13 });
-    // Tematizar según la ciudad más cercana (sin moverse después).
-    const detected = nearestCity(userCoords);
-    if (detected !== cityId) setCityId(detected);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userCoords, mapReady]);
-
-  // Detección continua de ciudad mientras el usuario se mueve.
-  // Cambia la identidad sin tocar la cámara, con histéresis para evitar
-  // parpadeo en fronteras entre ciudades cercanas.
-  useEffect(() => {
-    if (!mapReady || !userCoords) return;
-    const detected = nearestCity(userCoords);
-    if (detected === cityId) return;
-    const dCurrent = distanceKm(userCoords, CITIES[cityId].center);
-    const dDetected = distanceKm(userCoords, CITIES[detected].center);
-    // Solo cambia si la nueva ciudad está claramente más cerca (>8 km de margen).
-    if (dCurrent - dDetected < 8) return;
-    logMapEvent("user:city_auto_switch", { from: cityId, to: detected, dCurrent, dDetected });
-    setCityId(detected);
-  }, [userCoords, mapReady, cityId]);
 
 
   // Tap simple = activa la identidad de la ciudad del área tocada (sin mover la cámara).
