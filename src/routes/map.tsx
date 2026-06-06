@@ -796,16 +796,7 @@ function MapScreen() {
         </div>
       </div>
 
-      {/* Legend — bottom-left, compact, above bottom nav */}
-      {!selectedPlace && !intent && (
-        <div className="absolute left-4 bottom-28 z-20 pointer-events-auto">
-          <div className="glass-strong rounded-full px-3 py-1.5 flex items-center gap-3 shadow-floating">
-            <Legend color="var(--accent)" label="Recom." icon="sparkle" />
-            <Legend color="oklch(0.72 0.16 155)" label="Visitado" icon="check" />
-            <Legend color="var(--accent)" label="Exclusivo" icon="crown" />
-          </div>
-        </div>
-      )}
+      {/* Legend removed — kept mobile space clean for primary actions */}
 
       {/* Smart pick — sugerencia top cuando hay intención activa */}
       {intent && topMatch && !selectedPlace && (
