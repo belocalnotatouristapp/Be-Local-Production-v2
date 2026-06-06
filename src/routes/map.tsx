@@ -895,7 +895,7 @@ function MapScreen() {
 
       {/* Hint de creación por gestos (solo autenticados, sin clutter visual) */}
       {user && mapReady && !selectedPlace && !addOpen && !pendingCoords && (
-        <div className="absolute left-4 right-4 bottom-44 z-20 pointer-events-none flex justify-center">
+        <div className="absolute left-4 right-4 bottom-[calc(env(safe-area-inset-bottom)+5rem)] z-20 pointer-events-none flex justify-center">
           <div className="glass rounded-full px-3 py-1 text-[10.5px] text-muted-foreground">
             Toca un punto · doble toque para agregar lugar
           </div>
@@ -1076,8 +1076,13 @@ function AddPlaceSheet({
       toast.success("Lugar agregado · +25 XP");
       onOpenChange(false);
     } catch (err) {
-      console.error("[AddPlaceSheet] save failed", err);
-      toast.error(err instanceof Error ? err.message : "No se pudo guardar");
+      const detail =
+        err && typeof err === "object"
+          ? JSON.stringify(err, Object.getOwnPropertyNames(err as object))
+          : String(err);
+      console.error("[AddPlaceSheet] save failed:", detail, err);
+      const msg = err instanceof Error ? err.message : "No se pudo guardar";
+      toast.error(msg);
     }
   };
 
