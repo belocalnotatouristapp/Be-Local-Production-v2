@@ -36,6 +36,10 @@ type QuickFilter = "recomendado" | "visitado" | "exclusivo";
 
 export const Route = createFileRoute("/map")({
   component: MapScreen,
+  errorComponent: ({ error, reset }) => {
+    const Fallback = require("@/components/ErrorFallback").ErrorFallback;
+    return <Fallback error={error} reset={reset} title="Error en el mapa" />;
+  },
 });
 
 const MAPBOX_TOKEN = import.meta.env.VITE_MAPBOX_PUBLIC_TOKEN as string | undefined;
