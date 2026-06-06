@@ -156,7 +156,7 @@ function PlaceDetail() {
                   i === activePhoto ? "border-primary shadow-glow" : "border-white/10 opacity-70"
                 }`}
               >
-                <img src={src} alt="" className="w-full h-full object-cover" />
+                <SafeImage src={src} alt="" className="w-full h-full object-cover" />
               </button>
             ))}
           </div>
