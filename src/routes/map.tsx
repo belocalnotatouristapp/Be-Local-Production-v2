@@ -28,6 +28,7 @@ import {
 import { useAuth } from "@/lib/auth";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { ErrorFallback } from "@/components/ErrorFallback";
 
 /** Perímetro del radar local (km) alrededor del centro de la ciudad activa */
 const RADAR_RADIUS_KM = 60;
@@ -36,10 +37,9 @@ type QuickFilter = "recomendado" | "visitado" | "exclusivo";
 
 export const Route = createFileRoute("/map")({
   component: MapScreen,
-  errorComponent: ({ error, reset }) => {
-    const Fallback = require("@/components/ErrorFallback").ErrorFallback;
-    return <Fallback error={error} reset={reset} title="Error en el mapa" />;
-  },
+  errorComponent: ({ error, reset }) => (
+    <ErrorFallback error={error} reset={reset} title="Error en el mapa" />
+  ),
 });
 
 const MAPBOX_TOKEN = import.meta.env.VITE_MAPBOX_PUBLIC_TOKEN as string | undefined;
