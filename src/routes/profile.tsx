@@ -3,6 +3,8 @@ import { useEffect } from "react";
 import { Settings, Crown, Heart, Bell, LogOut, ChevronRight, Check, MapPin, Sparkles } from "lucide-react";
 import { UserAvatar } from "@/components/UserAvatar";
 import { BottomNav } from "@/components/BottomNav";
+import { SafeImage } from "@/components/SafeImage";
+import { ErrorFallback } from "@/components/ErrorFallback";
 import { useApp } from "@/lib/store";
 import { places, planLabel } from "@/lib/data";
 import { supabase } from "@/integrations/supabase/client";
@@ -13,6 +15,7 @@ import heroLaX from "@/assets/profile-hero-lax.jpg";
 
 export const Route = createFileRoute("/profile")({
   component: Profile,
+  errorComponent: ({ error, reset }) => <ErrorFallback error={error} reset={reset} />,
 });
 
 function Profile() {
@@ -56,7 +59,7 @@ function Profile() {
     <div className="relative h-full w-full overflow-y-auto no-scrollbar pb-32 bg-background">
       {/* Immersive hero — La X, Plaza de la Mexicanidad */}
       <div className="relative h-72 w-full overflow-hidden">
-        <img
+        <SafeImage
           src={heroLaX}
           alt="La X — Plaza de la Mexicanidad, Ciudad Juárez"
           className="absolute inset-0 w-full h-full object-cover scale-105"
@@ -179,7 +182,7 @@ function Profile() {
                   params={{ id: p.id }}
                   className="relative aspect-square rounded-3xl overflow-hidden active:scale-[0.98] transition-transform shadow-card"
                 >
-                  <img
+                  <SafeImage
                     src={p.image}
                     alt={p.name}
                     className="w-full h-full object-cover"
