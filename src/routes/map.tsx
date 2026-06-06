@@ -1050,10 +1050,17 @@ function AddPlaceSheet({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    e.stopPropagation();
+    if (createPlace.isPending) return;
     if (!name.trim()) return toast.error("Ponle un nombre al lugar");
     if (!file) return toast.error("Agrega una foto del lugar");
     if (!coords) return toast.error("Selecciona la ubicación tocando el mapa");
     try {
+      const { data: u } = await supabase.auth.getUser();
+      if (!u.user) {
+        toast.error("Inicia sesión para guardar el lugar");
+        return;
+      }
       await createPlace.mutateAsync({
         name,
         description,
@@ -1068,6 +1075,7 @@ function AddPlaceSheet({
       toast.success("Lugar agregado · +25 XP");
       onOpenChange(false);
     } catch (err) {
+      console.error("[AddPlaceSheet] save failed", err);
       toast.error(err instanceof Error ? err.message : "No se pudo guardar");
     }
   };
