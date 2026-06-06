@@ -27,6 +27,7 @@ import {
 } from "@/lib/places";
 import { useAuth } from "@/lib/auth";
 import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
 
 /** Perímetro del radar local (km) alrededor del centro de la ciudad activa */
 const RADAR_RADIUS_KM = 60;
@@ -796,16 +797,7 @@ function MapScreen() {
         </div>
       </div>
 
-      {/* Legend — bottom-left, compact, above bottom nav */}
-      {!selectedPlace && !intent && (
-        <div className="absolute left-4 bottom-28 z-20 pointer-events-auto">
-          <div className="glass-strong rounded-full px-3 py-1.5 flex items-center gap-3 shadow-floating">
-            <Legend color="var(--accent)" label="Recom." icon="sparkle" />
-            <Legend color="oklch(0.72 0.16 155)" label="Visitado" icon="check" />
-            <Legend color="var(--accent)" label="Exclusivo" icon="crown" />
-          </div>
-        </div>
-      )}
+      {/* Legend removed — kept mobile space clean for primary actions */}
 
       {/* Smart pick — sugerencia top cuando hay intención activa */}
       {intent && topMatch && !selectedPlace && (
@@ -1059,10 +1051,17 @@ function AddPlaceSheet({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    e.stopPropagation();
+    if (createPlace.isPending) return;
     if (!name.trim()) return toast.error("Ponle un nombre al lugar");
     if (!file) return toast.error("Agrega una foto del lugar");
     if (!coords) return toast.error("Selecciona la ubicación tocando el mapa");
     try {
+      const { data: u } = await supabase.auth.getUser();
+      if (!u.user) {
+        toast.error("Inicia sesión para guardar el lugar");
+        return;
+      }
       await createPlace.mutateAsync({
         name,
         description,
@@ -1077,6 +1076,7 @@ function AddPlaceSheet({
       toast.success("Lugar agregado · +25 XP");
       onOpenChange(false);
     } catch (err) {
+      console.error("[AddPlaceSheet] save failed", err);
       toast.error(err instanceof Error ? err.message : "No se pudo guardar");
     }
   };
