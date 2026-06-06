@@ -53,7 +53,24 @@ function PlaceDetail() {
 
   if (!seed && remote.isLoading) {
     return (
-      <div className="p-8 text-center text-sm text-muted-foreground">Cargando lugar…</div>
+      <div className="relative h-full w-full overflow-hidden">
+        <Skeleton className="h-[55%] w-full rounded-none" />
+        <div className="p-5 space-y-3">
+          <Skeleton className="h-6 w-2/3" />
+          <Skeleton className="h-4 w-1/2" />
+          <Skeleton className="h-20 w-full rounded-2xl" />
+          <Skeleton className="h-20 w-full rounded-2xl" />
+        </div>
+      </div>
+    );
+  }
+  if (!seed && remote.isError) {
+    return (
+      <ErrorFallback
+        error={remote.error as Error}
+        reset={() => remote.refetch()}
+        title="No pudimos cargar el lugar"
+      />
     );
   }
   if (!place) throw notFound();
@@ -68,7 +85,7 @@ function PlaceDetail() {
     <div className="relative h-full w-full overflow-y-auto no-scrollbar">
       {/* Hero gallery */}
       <div className="relative h-[55%] w-full">
-        <img src={currentImg} alt={place.name} className="w-full h-full object-cover transition-opacity duration-300" />
+        <SafeImage src={currentImg} alt={place.name} className="w-full h-full object-cover transition-opacity duration-300" />
         <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-background" />
 
         {/* Top actions */}
