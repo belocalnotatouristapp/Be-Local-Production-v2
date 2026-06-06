@@ -1076,8 +1076,13 @@ function AddPlaceSheet({
       toast.success("Lugar agregado · +25 XP");
       onOpenChange(false);
     } catch (err) {
-      console.error("[AddPlaceSheet] save failed", err);
-      toast.error(err instanceof Error ? err.message : "No se pudo guardar");
+      const detail =
+        err && typeof err === "object"
+          ? JSON.stringify(err, Object.getOwnPropertyNames(err as object))
+          : String(err);
+      console.error("[AddPlaceSheet] save failed:", detail, err);
+      const msg = err instanceof Error ? err.message : "No se pudo guardar";
+      toast.error(msg);
     }
   };
 
