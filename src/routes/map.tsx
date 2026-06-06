@@ -27,6 +27,7 @@ import {
 } from "@/lib/places";
 import { useAuth } from "@/lib/auth";
 import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
 
 /** Perímetro del radar local (km) alrededor del centro de la ciudad activa */
 const RADAR_RADIUS_KM = 60;
