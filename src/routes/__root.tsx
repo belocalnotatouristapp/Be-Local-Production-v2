@@ -2,6 +2,7 @@ import { Outlet, Link, createRootRouteWithContext, HeadContent, Scripts, useLoca
 import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { ErrorFallback } from "@/components/ErrorFallback";
 import appCss from "../styles.css?url";
 
 interface RouterContext {
@@ -25,6 +26,10 @@ function NotFoundComponent() {
   );
 }
 
+function RootErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
+  return <ErrorFallback error={error} reset={reset} />;
+}
+
 export const Route = createRootRouteWithContext<RouterContext>()({
   head: () => ({
     meta: [
@@ -42,6 +47,7 @@ export const Route = createRootRouteWithContext<RouterContext>()({
   shellComponent: RootShell,
   component: AppLayout,
   notFoundComponent: NotFoundComponent,
+  errorComponent: RootErrorComponent,
 });
 
 function AppLayout() {
