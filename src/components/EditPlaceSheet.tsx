@@ -23,6 +23,14 @@ export interface EditPlaceInitial {
   lat: number | null;
   lng: number | null;
   photo_url: string | null;
+  precio_visitante?: string | null;
+  seguridad_dia?: string | null;
+  seguridad_noche?: string | null;
+  mejor_momento?: string | null;
+  temporada_alta?: string | null;
+  temporada_baja?: string | null;
+  nota_local?: string | null;
+  como_actuar?: string[] | null;
 }
 
 export function EditPlaceSheet({
@@ -52,12 +60,28 @@ export function EditPlaceSheet({
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [gpsCoords, setGpsCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [precioVisitante, setPrecioVisitante] = useState("");
+  const [seguridadDia, setSeguridadDia] = useState("");
+  const [seguridadNoche, setSeguridadNoche] = useState("");
+  const [mejorMomento, setMejorMomento] = useState("");
+  const [temporadaAlta, setTemporadaAlta] = useState("");
+  const [temporadaBaja, setTemporadaBaja] = useState("");
+  const [notaLocal, setNotaLocal] = useState("");
+  const [comoActuar, setComoActuar] = useState("");
 
   useEffect(() => {
     if (open) {
       setName(initial.name);
       setDescription(initial.description);
       setCategory(initialCategory);
+      setPrecioVisitante(initial.precio_visitante ?? "");
+      setSeguridadDia(initial.seguridad_dia ?? "");
+      setSeguridadNoche(initial.seguridad_noche ?? "");
+      setMejorMomento(initial.mejor_momento ?? "");
+      setTemporadaAlta(initial.temporada_alta ?? "");
+      setTemporadaBaja(initial.temporada_baja ?? "");
+      setNotaLocal(initial.nota_local ?? "");
+      setComoActuar((initial.como_actuar ?? []).join("\n"));
       setBudget(initialBudget);
       setSafety(initialSafety);
       setFile(null);
@@ -108,6 +132,18 @@ export function EditPlaceSheet({
         city: initial.city,
         lat: coords.lat,
         lng: coords.lng,
+        precioVisitante,
+        comoActuar: comoActuar
+          .split("\n")
+          .map((x) => x.trim())
+          .filter(Boolean),
+
+        seguridadDia,
+        seguridadNoche,
+        mejorMomento,
+        temporadaAlta,
+        temporadaBaja,
+        notaLocal,
         file,
         currentPhotoUrl: initial.photo_url,
       });
@@ -160,6 +196,131 @@ export function EditPlaceSheet({
               className="mt-1.5 w-full bg-card border border-white/10 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-primary/60 resize-none" />
             <span className="text-[10px] text-muted-foreground">{description.length}/280</span>
           </label>
+          <label className="block mb-3">
+          <span className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">
+          Precio visitante
+          </span>
+
+          <input
+          value={precioVisitante}
+          onChange={(e) => setPrecioVisitante(e.target.value)}
+          maxLength={80}
+          placeholder="$200 - $300 MXN"
+          className="mt-1.5 w-full bg-card border border-white/10 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-primary/60"
+          />
+          </label>
+
+          <label className="block mb-3">
+  <span className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">
+    Cómo actuar
+  </span>
+
+  <textarea
+    value={comoActuar}
+    onChange={(e) => setComoActuar(e.target.value)}
+    rows={4}
+    maxLength={300}
+    placeholder={`Usa una línea por consejo
+
+Llega temprano
+Pregunta a los locales
+Evita zonas vacías de noche`}
+    className="mt-1.5 w-full bg-card border border-white/10 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-primary/60 resize-none"
+  />
+
+  <span className="text-[10px] text-muted-foreground">
+    Un consejo por línea
+  </span>
+</label>
+
+          <label className="block mb-3">
+          <span className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">
+          Seguridad de día
+          </span>
+
+          <input
+          value={seguridadDia}
+          onChange={(e) => setSeguridadDia(e.target.value)}
+          maxLength={120}
+          placeholder="Muy segura, tránsito constante"
+          className="mt-1.5 w-full bg-card border border-white/10 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-primary/60"
+          />
+          </label>
+
+          <label className="block mb-3">
+          <span className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">
+          Seguridad de noche
+          </span>
+
+          <input
+          value={seguridadNoche}
+          onChange={(e) => setSeguridadNoche(e.target.value)}
+          maxLength={120}
+          placeholder="Evitar calles poco iluminadas"
+          className="mt-1.5 w-full bg-card border border-white/10 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-primary/60"
+          />
+          </label>
+
+          <label className="block mb-3">
+          <span className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">
+          Mejor momento
+          </span>
+
+          <input
+          value={mejorMomento}
+          onChange={(e) => setMejorMomento(e.target.value)}
+          maxLength={120}
+          placeholder="Atardecer, fines de semana, mañanas"
+          className="mt-1.5 w-full bg-card border border-white/10 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-primary/60"
+          />
+          </label>
+
+          <label className="block mb-3">
+          <span className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">
+          Temporada alta
+          </span>
+
+          <input
+          value={temporadaAlta}
+          onChange={(e) => setTemporadaAlta(e.target.value)}
+          maxLength={120}
+          placeholder="Semana Santa, verano, diciembre"
+          className="mt-1.5 w-full bg-card border border-white/10 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-primary/60"
+          />
+          </label>
+
+          <label className="block mb-3">
+          <span className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">
+          Temporada baja
+          </span>
+
+          <input
+          value={temporadaBaja}
+          onChange={(e) => setTemporadaBaja(e.target.value)}
+          maxLength={120}
+          placeholder="Entre semana, temporada de lluvias"
+          className="mt-1.5 w-full bg-card border border-white/10 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-primary/60"
+          />
+          </label>
+
+          <label className="block mb-3">
+  <span className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">
+    Nota local
+  </span>
+
+  <textarea
+    value={notaLocal}
+    onChange={(e) => setNotaLocal(e.target.value)}
+    maxLength={220}
+    rows={3}
+    placeholder="Consejo breve que un local daría a un visitante"
+    className="mt-1.5 w-full bg-card border border-white/10 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-primary/60 resize-none"
+  />
+
+  <span className="text-[10px] text-muted-foreground">
+    {notaLocal.length}/220
+  </span>
+</label>
 
           <div className="mb-4">
             <span className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">Categoría</span>

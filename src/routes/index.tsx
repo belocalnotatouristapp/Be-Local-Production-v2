@@ -12,7 +12,19 @@ function Splash() {
   useEffect(() => {
     const t = setTimeout(async () => {
       const { data } = await supabase.auth.getSession();
-      navigate({ to: data.session ? "/map" : "/login" });
+      
+      if (!data.session) {
+      navigate({ to: "/login" });
+      return;
+      }
+
+      const { data: profile } = await supabase
+      .from("profiles")
+      .select("name")
+      .eq("id", data.session.user.id)
+      .single();
+
+    navigate({ to: profile?.name ? "/map" : "/profile-setup" });
     }, 1800);
     return () => clearTimeout(t);
   }, [navigate]);

@@ -1,6 +1,8 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useState } from "react";
 import { Check, Crown, Sparkles, Compass } from "lucide-react";
 import { useApp } from "@/lib/store";
+import { supabase } from "@/integrations/supabase/client";
 import type { Plan } from "@/lib/data";
 
 export const Route = createFileRoute("/plans-select")({
@@ -24,7 +26,7 @@ const plans = [
   {
     id: "enjoy" as Plan,
     name: "Enjoy",
-    price: "$149",
+    price: "$99",
     period: "/mes",
     icon: Sparkles,
     tagline: "Para vivir la ciudad",
@@ -40,7 +42,7 @@ const plans = [
   {
     id: "executive" as Plan,
     name: "Executive",
-    price: "$399",
+    price: "$199",
     period: "/mes",
     icon: Crown,
     tagline: "La ciudad sin filtros",
@@ -59,6 +61,7 @@ function PlansSelect() {
   const setPlan = useApp((s) => s.setPlan);
   const setAuthed = useApp((s) => s.setAuthed);
   const current = useApp((s) => s.plan);
+  const [selectedPlan, setSelectedPlan] = useState<Plan>(current);
 
   return (
     <div className="relative h-full w-full flex flex-col px-6 pt-12 pb-6 overflow-y-auto no-scrollbar">
@@ -74,7 +77,22 @@ function PlansSelect() {
           return (
             <button
               key={p.id}
-              onClick={() => setPlan(p.id)}
+              onClick={async () => {
+              setPlan(p.id);
+              setSelectedPlan(p.id);
+
+          const { data } = await supabase.auth.getUser();
+
+              if (data.user) {
+              const result = await supabase
+              .from("profiles")
+              .update({ plan: p.id })
+              .eq("id", data.user.id)
+              .select();
+
+              console.log(result);
+              }
+            }}
               className={`w-full text-left p-5 rounded-2xl transition-all relative overflow-hidden ${
                 active
                   ? "bg-gradient-to-br from-primary/20 to-accent/10 border-2 border-primary"
@@ -119,10 +137,19 @@ function PlansSelect() {
       </div>
 
       <button
-        onClick={() => {
-          setAuthed(true);
-          navigate({ to: "/map" });
-        }}
+        onClick={async () => {
+        const { data } = await supabase.auth.getUser();
+
+        if (data.user) {
+        await supabase
+        .from("profiles")
+        .update({ plan: selectedPlan })
+        .eq("id", data.user.id);
+    }
+
+  setAuthed(true);
+  navigate({ to: "/map" });
+}}
         className="w-full mt-6 rounded-2xl bg-gradient-to-r from-primary to-accent text-primary-foreground font-semibold py-4 active:scale-[0.98]"
       >
         Empezar ahora

@@ -6,7 +6,8 @@ import { BottomNav } from "@/components/BottomNav";
 import { SafeImage } from "@/components/SafeImage";
 import { ErrorFallback } from "@/components/ErrorFallback";
 import { useApp } from "@/lib/store";
-import { places, planLabel } from "@/lib/data";
+import { planLabel } from "@/lib/data";
+import { useUserPlaces } from "@/lib/places";
 import { supabase } from "@/integrations/supabase/client";
 import { signOut } from "@/lib/auth";
 import { useAuth } from "@/lib/auth";
@@ -23,7 +24,12 @@ function Profile() {
   const { profile, plan, visited, updateProfile, setPlan, setAuthed } = useApp();
   const { user } = useAuth();
   const counts = useProfileCounts(user?.id);
-  const visitedPlaces = places.filter((p) => visited.has(p.id));
+  const { data: places = [] } = useUserPlaces();
+
+  const visitedPlaces = places
+    .filter((p) => visited.has(p.id))
+    .slice(-2)
+    .reverse();
 
   useEffect(() => {
     let mounted = true;
@@ -32,7 +38,7 @@ function Profile() {
       if (!u.user) { navigate({ to: "/login" }); return; }
       const { data } = await supabase
         .from("profiles")
-        .select("name, city, interests, photo_url, plan")
+        .select("name, city, interests, photo_url, plan, xp")
         .eq("id", u.user.id)
         .maybeSingle();
       if (mounted && data) {
@@ -41,6 +47,7 @@ function Profile() {
           city: data.city || profile.city,
           interests: data.interests || [],
           photo: data.photo_url,
+          xp: data.xp ?? 0,
         });
         if (data.plan) setPlan(data.plan as typeof plan);
       }
@@ -78,7 +85,9 @@ function Profile() {
             <button className="w-10 h-10 rounded-full glass-strong flex items-center justify-center shadow-floating active:scale-95 transition-transform">
               <Bell className="w-4 h-4" />
             </button>
-            <button className="w-10 h-10 rounded-full glass-strong flex items-center justify-center shadow-floating active:scale-95 transition-transform">
+            <button 
+            onClick={() => navigate({ to: "/profile-setup" })}
+            className="w-10 h-10 rounded-full glass-strong flex items-center justify-center shadow-floating active:scale-95 transition-transform">
               <Settings className="w-4 h-4" />
             </button>
           </div>
@@ -107,7 +116,7 @@ function Profile() {
           <div className="pb-3 flex-1">
             <h1 className="text-2xl font-bold tracking-tight">{profile.name}</h1>
             <p className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1.5">
-              <Sparkles className="w-3 h-3 text-primary" /> Local Be Local
+              <Sparkles className="w-3 h-3 text-primary" />  {profile.xp ?? 0} XP
             </p>
           </div>
         </div>
@@ -206,7 +215,7 @@ function Profile() {
         <div className="mt-7 space-y-2">
           <MenuItem icon={Heart} label="Lugares favoritos" />
           <MenuItem icon={Bell} label="Notificaciones" />
-          <MenuItem icon={Settings} label="Configuración" />
+          <MenuItem icon={Settings} label="Configuración" onClick={() => navigate({ to: "/profile-setup" })}/>
           <MenuItem icon={LogOut} label="Cerrar sesión" danger onClick={handleLogout} />
         </div>
       </div>

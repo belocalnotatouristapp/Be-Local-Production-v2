@@ -5,7 +5,7 @@ import { places, safetyLabel, safetyColor, placePhotos } from "@/lib/data";
 import { useApp } from "@/lib/store";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { rowToPlace } from "@/lib/places";
+import { rowToPlace, usePlaceReviews, useCreateReview } from "@/lib/places";
 import { useAuth } from "@/lib/auth";
 import { EditPlaceSheet } from "@/components/EditPlaceSheet";
 import { SafeImage } from "@/components/SafeImage";
@@ -30,7 +30,24 @@ function PlaceDetail() {
   const { visited, toggleVisited, modoLocal, setModoLocal } = useApp();
   const [activePhoto, setActivePhoto] = useState(0);
   const [editOpen, setEditOpen] = useState(false);
+  const [rating, setRating] = useState(5);
+  const [comment, setComment] = useState("");
+  const [showReviewForm, setShowReviewForm] = useState(false);
   const { user } = useAuth();
+  const profileQuery = useQuery({
+  queryKey: ["profile-role", user?.id],
+  enabled: !!user,
+  queryFn: async () => {
+    const { data, error } = await supabase
+      .from("profiles")
+      .select("is_creator")
+      .eq("id", user!.id)
+      .single();
+
+    if (error) throw error;
+    return data;
+  },
+});
 
   // Si no está en el seed, intentamos cargarlo desde Supabase (lugares creados por la comunidad)
   const remote = useQuery({
@@ -49,7 +66,10 @@ function PlaceDetail() {
 
   const remotePlace = remote.data ? rowToPlace(remote.data) : null;
   const place = seed ?? remotePlace ?? null;
+  const reviewsQuery = usePlaceReviews(id);
+  const createReview = useCreateReview();
   const isOwner = !!(user && remote.data && remote.data.user_id === user.id);
+  const isCreator = profileQuery.data?.is_creator === true;
 
   if (!seed && remote.isLoading) {
     return (
@@ -211,14 +231,25 @@ function PlaceDetail() {
         {/* INSIGHT LOCAL */}
         <section className="mt-6">
           <div className="flex items-center justify-between mb-3">
-            <h2 className="text-sm font-semibold flex items-center gap-2">
-              <span className="inline-block w-1 h-4 rounded-full bg-primary" />
-              Insight Local
-            </h2>
-            <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
-              Información práctica
-            </span>
-          </div>
+  <h2 className="text-sm font-semibold flex items-center gap-2">
+    <span className="inline-block w-1 h-4 rounded-full bg-primary" />
+    Insight Local
+  </h2>
+
+  {isCreator && isOwner ? (
+    <button
+      type="button"
+      onClick={() => setEditOpen(true)}
+      className="text-[10px] uppercase tracking-wider text-primary font-semibold"
+    >
+      Editar
+    </button>
+  ) : (
+    <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
+      Información práctica
+    </span>
+  )}
+</div>
 
           {/* Precio */}
           <InsightCard icon={<Wallet className="w-4 h-4 text-primary" />} title="Precio">
@@ -279,6 +310,96 @@ function PlaceDetail() {
           <p className="text-[11px] text-muted-foreground italic mt-3 px-1">
             {ins.nota}.
           </p>
+
+          <div className="mt-6">
+  <div className="flex items-center justify-between mb-3">
+  <h2 className="text-sm font-semibold">
+    Reseñas ({reviewsQuery.data?.length ?? 0})
+  </h2>
+
+  <button
+    type="button"
+    onClick={() => setShowReviewForm(!showReviewForm)}
+    className="text-xs font-semibold text-primary"
+  >
+    {showReviewForm ? "Cancelar" : "Crear reseña"}
+  </button>
+</div>
+
+  {showReviewForm && (
+  <div className="space-y-2 mb-4">
+  <div className="space-y-2 mb-4">
+  <select
+    value={rating}
+    onChange={(e) => setRating(Number(e.target.value))}
+    className="w-full p-3 rounded-xl bg-card border border-border text-sm"
+  >
+    <option value={5}>⭐⭐⭐⭐⭐ 5</option>
+    <option value={4}>⭐⭐⭐⭐ 4</option>
+    <option value={3}>⭐⭐⭐ 3</option>
+    <option value={2}>⭐⭐ 2</option>
+    <option value={1}>⭐ 1</option>
+  </select>
+
+  <textarea
+    value={comment}
+    onChange={(e) => setComment(e.target.value)}
+    placeholder="Comparte tu experiencia..."
+    className="w-full p-3 rounded-xl bg-card border border-border text-sm min-h-[90px]"
+  />
+
+  <button
+    type="button"
+    disabled={createReview.isPending}
+    onClick={() =>
+  createReview.mutate(
+    {
+      placeId: place.id,
+      rating,
+      comment,
+    },
+    {
+      onSuccess: () => {
+        setComment("");
+        setRating(5);
+        setShowReviewForm(false);
+      },
+    }
+  )
+}
+    className="w-full rounded-xl bg-primary text-primary-foreground py-3 text-sm font-semibold"
+  >
+    {createReview.isPending ? "Publicando..." : "Publicar reseña"}
+  </button>
+</div>
+</div>
+)}
+
+  {(reviewsQuery.data?.length ?? 0) === 0 ? (
+    <p className="text-xs text-muted-foreground">
+      Aún no hay reseñas.
+    </p>
+  ) : (
+    <div className="space-y-3">
+      {reviewsQuery.data?.map((review) => (
+        <div
+          key={review.id}
+          className="p-3 rounded-2xl bg-card border border-border"
+        >
+          <p className="text-xs font-semibold">
+            ⭐ {review.rating}/5
+          </p>
+
+          {review.comment && (
+            <p className="text-xs text-muted-foreground mt-1">
+              {review.comment}
+            </p>
+          )}
+        </div>
+      ))}
+    </div>
+  )}
+</div>
         </section>
 
         {/* Descripción contextual */}
@@ -325,6 +446,14 @@ function PlaceDetail() {
             lat: remote.data.lat,
             lng: remote.data.lng,
             photo_url: remote.data.photo_url,
+            precio_visitante: remote.data.precio_visitante,
+            seguridad_dia: remote.data.seguridad_dia,
+            seguridad_noche: remote.data.seguridad_noche,
+            mejor_momento: remote.data.mejor_momento,
+            temporada_alta: remote.data.temporada_alta,
+            temporada_baja: remote.data.temporada_baja,
+            nota_local: remote.data.nota_local,
+            como_actuar: remote.data.como_actuar,
           }}
         />
       )}

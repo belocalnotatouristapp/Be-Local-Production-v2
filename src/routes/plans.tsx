@@ -21,7 +21,7 @@ const plans = [
   {
     id: "enjoy" as Plan,
     name: "Enjoy",
-    price: "$149/mes",
+    price: "$99/mes",
     icon: Sparkles,
     color: "from-primary to-primary/70",
     features: [
@@ -34,7 +34,7 @@ const plans = [
   {
     id: "executive" as Plan,
     name: "Executive",
-    price: "$399/mes",
+    price: "$199/mes",
     icon: Crown,
     color: "from-accent to-primary",
     features: [

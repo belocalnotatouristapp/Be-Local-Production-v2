@@ -7,6 +7,7 @@ interface Profile {
   city: string;
   interests: string[];
   photo: string | null;
+  xp?: number;
 }
 
 interface AppState {
