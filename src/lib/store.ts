@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import type { Plan, Budget, Category, Safety } from "./data";
+import type { CityId } from "./cityThemes";
 
 interface Profile {
   name: string;
@@ -17,6 +18,7 @@ interface AppState {
   visited: Set<string>;
   unlockedCities: Set<string>;
   isNight: boolean;
+  cityId: CityId;
   modoLocal: boolean;
   filters: {
     budgets: Budget[];
@@ -29,6 +31,7 @@ interface AppState {
   toggleVisited: (id: string) => void;
   unlockCity: (id: string) => void;
   setNight: (v: boolean) => void;
+  setCityId: (id: CityId) => void;
   setModoLocal: (v: boolean) => void;
   toggleBudget: (b: Budget) => void;
   toggleCategory: (c: Category) => void;
@@ -49,6 +52,7 @@ export const useApp = create<AppState>((set) => ({
   visited: new Set(["1", "2"]),
   unlockedCities: new Set(["juarez", "chihuahua"]),
   isNight: false,
+  cityId: "juarez",
   modoLocal: false,
   filters: { budgets: [], categories: [], safety: [] },
   setAuthed: (v) => set({ authed: v }),
@@ -68,6 +72,7 @@ export const useApp = create<AppState>((set) => ({
       return { unlockedCities: n };
     }),
   setNight: (v) => set({ isNight: v }),
+  setCityId: (id) => set({ cityId: id }),
   setModoLocal: (v) => set({ modoLocal: v }),
   toggleBudget: (b) =>
     set((s) => ({

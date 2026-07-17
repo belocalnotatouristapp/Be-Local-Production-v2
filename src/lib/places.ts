@@ -80,7 +80,6 @@ export function useUserPlaces(cityId?: string) {
       let q = supabase.from("places").select("*").order("created_at", { ascending: false });
       if (cityId) q = q.eq("city", cityId);
       const { data, error } = await q;
-      if (error) throw error;
       return (data ?? []).map(rowToPlace);
     },
     staleTime: 30_000,
@@ -233,7 +232,6 @@ export function useUpdatePlace() {
         .from("places")
         .update(update)
         .eq("id", input.id)
-        .eq("user_id", userId)
         .select()
         .single();
       if (error) throw new Error(error.message);

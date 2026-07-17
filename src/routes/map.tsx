@@ -46,14 +46,13 @@ const MAPBOX_TOKEN = import.meta.env.VITE_MAPBOX_PUBLIC_TOKEN as string | undefi
 
 function MapScreen() {
   const navigate = useNavigate();
-  const { isNight, setNight, visited, plan, unlockCity } = useApp();
+  const { isNight, setNight, visited, plan, unlockCity, cityId, setCityId } = useApp();
   const [selected, setSelected] = useState<string | null>(null);
   const [userCoords, setUserCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [mapReady, setMapReady] = useState(false);
   const [mapError, setMapError] = useState<string | null>(null);
   const [slowLoad, setSlowLoad] = useState(false);
   const [themeFading, setThemeFading] = useState(false);
-  const [cityId, setCityId] = useState<CityId>("juarez");
   const [warpKey, setWarpKey] = useState(0);
   const [intent, setIntent] = useState<IntentId | null>(null);
   const [onlySafe, setOnlySafe] = useState(false);
@@ -71,7 +70,7 @@ function MapScreen() {
   const palette: CityPalette = isNight ? city.palette.night : city.palette.day;
   // Auth + lugares creados por la comunidad (Supabase)
   const { user } = useAuth();
-  const userPlacesQuery = useUserPlaces(cityId);
+  const userPlacesQuery = useUserPlaces();
   const allPlaces = userPlacesQuery.data ?? [];
 
   const selectedPlace = allPlaces.find((p) => p.id === selected);
@@ -79,7 +78,6 @@ function MapScreen() {
   // Solo lugares dentro del perímetro del radar de la ciudad activa
   const basePlaces = allPlaces
     .filter((p) => !!p.coords)
-    .filter((p) => distanceKm(p.coords!, city.center) <= RADAR_RADIUS_KM)
     .map((p) => ({
       ...p,
       isRecommended: !!p.recommended,
@@ -114,12 +112,21 @@ function MapScreen() {
     }
     logMapEvent("geo:watch_start");
     const id = navigator.geolocation.watchPosition(
-      (pos) => {
-        setUserCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
-        logMapEvent("geo:position", { acc: Math.round(pos.coords.accuracy) });
-      },
+  (pos) => {
+    const coords = {
+      lat: pos.coords.latitude,
+      lng: pos.coords.longitude,
+    };
+
+    setUserCoords(coords);
+
+    const detected = nearestCity(coords);
+    setCityId(detected);
+
+    logMapEvent("geo:position", { acc: Math.round(pos.coords.accuracy) });
+  },
       (err) => logMapEvent("geo:error", { code: err.code, message: err.message }),
-      { enableHighAccuracy: false, maximumAge: 60_000, timeout: 10_000 },
+      { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 },
     );
     return () => navigator.geolocation.clearWatch(id);
   }, []);
@@ -323,14 +330,25 @@ function MapScreen() {
   // Solo una vez. NO cambia la identidad de ciudad activa — la ciudad activa
   // queda 100% controlada por la exploración manual (tap en el mapa).
   const gpsCenteredRef = useRef(false);
-  useEffect(() => {
-    const map = mapRef.current;
-    if (!map || !mapReady || !userCoords || gpsCenteredRef.current) return;
-    gpsCenteredRef.current = true;
-    logMapEvent("user:gps_initial_center", { lat: userCoords.lat, lng: userCoords.lng });
-    map.jumpTo({ center: [userCoords.lng, userCoords.lat], zoom: 13 });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [userCoords, mapReady]);
+  const gpsRequestedRef = useRef(false);
+
+useEffect(() => {
+  const map = mapRef.current;
+  if (!map || !mapReady || !userCoords) return;
+
+  if (gpsCenteredRef.current) return;
+  gpsCenteredRef.current = true;
+
+  map.jumpTo({
+    center: [userCoords.lng, userCoords.lat],
+    zoom: 13,
+  });
+
+  logMapEvent("user:gps_forced_center", {
+    lat: userCoords.lat,
+    lng: userCoords.lng,
+  });
+}, [userCoords, mapReady]);
 
 
   // Tap simple = activa la identidad de la ciudad del área tocada (sin mover la cámara).
@@ -521,10 +539,10 @@ function MapScreen() {
       />
 
       {/* City atmospheric overlay (skyline / haze / ambient glow) */}
-      {mapReady && <CityAtmosphere city={city} isNight={isNight} />}
+      {/* {mapReady && <CityAtmosphere city={city} isNight={isNight} />} */}
 
       {/* City ambient particles + glow */}
-      {mapReady && <CityParticles city={city} isNight={isNight} />}
+      {/* {mapReady && <CityParticles city={city} isNight={isNight} />} */}
 
 
       {/* Cinematic city-warp flash (re-mounted on key change) */}
@@ -540,14 +558,16 @@ function MapScreen() {
       )}
 
       {/* Smooth day↔night transition overlay */}
-      <div
-        className={`pointer-events-none absolute inset-0 z-[2] transition-opacity duration-700 ${
-          themeFading ? "opacity-100" : "opacity-0"
-        }`}
-        style={{
-          background: `radial-gradient(ellipse at center, ${palette.glow}, ${palette.background})`,
-        }}
-      />
+      {/*
+<div
+  className={`pointer-events-none absolute inset-0 z-[2] transition-opacity duration-700 ${
+    themeFading ? "opacity-100" : "opacity-0"
+  }`}
+  style={{
+    background: `radial-gradient(ellipse at center, ${palette.glow}, ${palette.background})`,
+  }}
+/>
+*/}
 
       {!MAPBOX_TOKEN && (
         <div className="absolute inset-0 flex items-center justify-center p-6 z-40 bg-background/90">

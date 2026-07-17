@@ -68,8 +68,9 @@ function PlaceDetail() {
   const place = seed ?? remotePlace ?? null;
   const reviewsQuery = usePlaceReviews(id);
   const createReview = useCreateReview();
-  const isOwner = !!(user && remote.data && remote.data.user_id === user.id);
-  const isCreator = profileQuery.data?.is_creator === true;
+  const canEdit =
+  !!user &&
+  !!profileQuery.data?.is_creator;
 
   if (!seed && remote.isLoading) {
     return (
@@ -114,7 +115,7 @@ function PlaceDetail() {
             <ArrowLeft className="w-4 h-4" />
           </Link>
           <div className="flex gap-2">
-            {isOwner && (
+            {canEdit && (
               <button
                 type="button"
                 onClick={() => setEditOpen(true)}
@@ -236,7 +237,7 @@ function PlaceDetail() {
     Insight Local
   </h2>
 
-  {isCreator && isOwner ? (
+  {canEdit ? (
     <button
       type="button"
       onClick={() => setEditOpen(true)}
@@ -431,32 +432,32 @@ function PlaceDetail() {
         </div>
       </div>
 
-      {isOwner && remote.data && (
-        <EditPlaceSheet
-          open={editOpen}
-          onOpenChange={setEditOpen}
-          initial={{
-            id: remote.data.id,
-            name: remote.data.name,
-            description: remote.data.description ?? "",
-            category: remote.data.category,
-            budget: remote.data.budget,
-            safety: remote.data.safety ?? [],
-            city: remote.data.city,
-            lat: remote.data.lat,
-            lng: remote.data.lng,
-            photo_url: remote.data.photo_url,
-            precio_visitante: remote.data.precio_visitante,
-            seguridad_dia: remote.data.seguridad_dia,
-            seguridad_noche: remote.data.seguridad_noche,
-            mejor_momento: remote.data.mejor_momento,
-            temporada_alta: remote.data.temporada_alta,
-            temporada_baja: remote.data.temporada_baja,
-            nota_local: remote.data.nota_local,
-            como_actuar: remote.data.como_actuar,
-          }}
-        />
-      )}
+      {canEdit && place && (
+  <EditPlaceSheet
+    open={editOpen}
+    onOpenChange={setEditOpen}
+    initial={{
+      id: place.id,
+      name: place.name,
+      description: place.description ?? "",
+      category: place.category,
+      budget: place.budget,
+      safety: [place.safety],
+      city: place.city,
+      lat: place.coords?.lat ?? null,
+      lng: place.coords?.lng ?? null,
+      photo_url: place.image,
+      precio_visitante: place.insight.precioVisitante,
+      seguridad_dia: place.insight.seguridadDia,
+      seguridad_noche: place.insight.seguridadNoche,
+      mejor_momento: place.insight.mejorMomento,
+      temporada_alta: place.insight.temporadaAlta,
+      temporada_baja: place.insight.temporadaBaja,
+      nota_local: place.insight.nota,
+      como_actuar: place.insight.comoActuar,
+    }}
+  />
+)}
     </div>
 
   );

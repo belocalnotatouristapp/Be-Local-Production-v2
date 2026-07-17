@@ -23,8 +23,7 @@ export const Route = createFileRoute("/explore")({
 });
 
 function Explore() {
-  const { visited, isNight } = useApp();
-  const cityId = "juarez";
+  const { visited, isNight, cityId } = useApp();
   const placesQuery = useUserPlaces(cityId);
 
   const [cats, setCats] = useState<CreateCategoryId[]>([]);
